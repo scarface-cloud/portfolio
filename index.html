@@ -1749,12 +1749,99 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   };
   const priceUntouched = (f) => {
     const el = f.querySelector("[name=price]");
-    return el && (!el.value || el.dataset.auto === "1" || !!U.priceCarry);
+    return el && (!el.value || el.dataset.auto === "1" || !!U.priceCarry || U.autoPx != null && String(el.value) === String(U.autoPx));
   };
   function setExch(f, ex) {
     const h = f.querySelector("[name=exch]");
     if (h) h.value = ex === "BSE" ? "BSE" : "NSE";
     f.querySelectorAll("#exchSeg button").forEach((b) => b.classList.toggle("on", b.dataset.k === (ex === "BSE" ? "BSE" : "NSE")));
+  }
+  let EXST = null;
+  let exchSeq = 0;
+  const pxNote = (txt) => {
+    const n = document.getElementById("pxExchNote");
+    if (n) n.textContent = txt || "";
+  };
+  async function exchIds(f, name) {
+    if (EXST && EXST.name === name && EXST.mc) return EXST;
+    const held = S.base.stocks[name];
+    const symEl = f.querySelector("[name=sym]"), mcEl = f.querySelector("[name=mcid]");
+    let mc = held && held.mc || mcEl && mcEl.value || "";
+    const sym = String(held && held.sym || symEl && symEl.value || "").trim().toUpperCase();
+    const st = { name, mc, nse: /^\d{6}$/.test(sym) ? "" : sym, bse: /^\d{6}$/.test(sym) ? sym : "" };
+    if (!mc || !st.bse) {
+      const items = mcItems(await mcSuggestList(sym || name), "NSE").concat(mcItems(await mcSuggestList(sym || name), "BSE"));
+      const hit = items.find((it) => mc && it.mc === mc) || items.find((it) => sym && (it.nse === sym || it.bse === sym)) || items.find((it) => it.name.toLowerCase() === name.toLowerCase());
+      if (hit) {
+        st.mc = st.mc || hit.mc;
+        st.nse = st.nse || hit.nse;
+        st.bse = st.bse || hit.bse;
+      }
+    }
+    if (EXST && EXST.name === name) {
+      st.nse = st.nse || EXST.nse;
+      st.bse = st.bse || EXST.bse;
+    }
+    EXST = st;
+    return st;
+  }
+  async function exchPrice(f, ex) {
+    const seq = ++exchSeq;
+    const nameEl = f.querySelector("[name=name]");
+    const name = nameEl ? nameEl.value.trim() : "";
+    pxNote("");
+    if (!name) return;
+    const priceEl = f.querySelector("[name=price]");
+    const symEl = f.querySelector("[name=sym]");
+    const curEx = () => {
+      const h = f.querySelector("[name=exch]");
+      return h && h.value === "BSE" ? "BSE" : "NSE";
+    };
+    const stale = () => seq !== exchSeq || !document.body.contains(f) || nameEl.value.trim() !== name || curEx() !== ex;
+    pxNote("Loading " + ex + " price\u2026");
+    let st;
+    try {
+      st = await exchIds(f, name);
+    } catch (_) {
+      st = null;
+    }
+    if (stale()) return;
+    if (!st || !st.mc) {
+      pxNote("Could not find the " + ex + " listing. Price kept.");
+      return;
+    }
+    let j = null, p = null;
+    try {
+      j = await getJ((ex === "BSE" ? LIVE.mcBse : LIVE.mc) + encodeURIComponent(st.mc), 8e3);
+      p = E.parseMc(j);
+    } catch (_) {
+      p = null;
+    }
+    if (stale()) return;
+    const d = j && j.data || {};
+    if (d.BSEID && !st.bse) st.bse = String(d.BSEID);
+    if (d.NSEID && !st.nse) st.nse = String(d.NSEID).toUpperCase();
+    if (symEl) {
+      const want = ex === "BSE" ? st.bse : st.nse;
+      if (want) symEl.value = want;
+    }
+    if (!p || !(p.price > 0)) {
+      pxNote("No " + ex + " price found (maybe not listed on " + ex + "). Price kept.");
+      preview(f);
+      return;
+    }
+    if (ex === "NSE" && !d.NSEID) {
+      pxNote("Not listed on NSE. Price kept.");
+      preview(f);
+      return;
+    }
+    if (priceUntouched(f) && priceEl) {
+      priceEl.value = p.price;
+      priceEl.dataset.auto = "1";
+      U.autoPx = priceEl.value;
+      pxNote(ex + " price \u20B9" + p.price);
+    } else pxNote(ex + " price \u20B9" + p.price + " (your typed price kept)");
+    preview(f);
   }
   async function sugPick(kind, i) {
     const it = SUG[kind].items[+i];
@@ -1770,6 +1857,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
             const el = f.querySelector("[name=price]");
             el.value = out[it.sym].price;
             el.dataset.auto = "1";
+            U.autoPx = el.value;
           }
         } catch (_) {
         }
@@ -1782,8 +1870,11 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       nameEl.value = it.held;
       setVal(f, "sym", it.sym || "");
       setVal(f, "mcid", "");
-      setExch(f, (S.base.stocks[it.held] || {}).exch === "BSE" ? "BSE" : "NSE");
+      EXST = { name: it.held, mc: (S.base.stocks[it.held] || {}).mc || "", nse: it.sym || "", bse: "" };
+      const hx = (S.base.stocks[it.held] || {}).exch === "BSE" ? "BSE" : "NSE";
+      setExch(f, hx);
       preview(f);
+      exchPrice(f, hx);
       return;
     }
     const exEl = f.querySelector("[name=exch]");
@@ -1793,13 +1884,15 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       nameEl.value = known;
       setVal(f, "sym", it.nse);
       setVal(f, "mcid", "");
+      EXST = { name: known, mc: it.mc || S.base.stocks[known].mc || "", nse: it.nse || "", bse: it.bse || "" };
       setExch(f, S.base.stocks[known].exch === "BSE" ? "BSE" : ex);
       preview(f);
       return;
     }
     nameEl.value = it.name;
-    setVal(f, "sym", ex === "BSE" && !it.nse ? it.bse : it.nse || it.bse);
+    setVal(f, "sym", ex === "BSE" && it.bse ? it.bse : it.nse || it.bse);
     setVal(f, "mcid", it.mc);
+    EXST = { name: it.name, mc: it.mc, nse: it.nse || "", bse: it.bse || "" };
     setExch(f, ex);
     preview(f);
     try {
@@ -1810,6 +1903,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         const el = f.querySelector("[name=price]");
         el.value = p.price;
         el.dataset.auto = "1";
+        U.autoPx = el.value;
         preview(f);
       }
     } catch (_) {
@@ -1871,7 +1965,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       const exSel = v("exch") === "BSE" || v("exch") === "NSE" ? v("exch") : (S.base.stocks[v("name")] || {}).exch === "BSE" || e && e.name && (S.base.stocks[e.name] || {}).exch === "BSE" || !v("name") && U.pre && U.pre.name && (S.base.stocks[U.pre.name] || {}).exch === "BSE" ? "BSE" : "NSE";
       h += `<div class="f"><label>Exchange</label><div class="seg" id="exchSeg" style="margin:0"><button type="button" class="${exSel === "NSE" ? "on" : ""}" data-a="exch" data-k="NSE">NSE</button><button type="button" class="${exSel === "BSE" ? "on" : ""}" data-a="exch" data-k="BSE">BSE</button></div><input type="hidden" name="exch" value="${exSel}"><input type="hidden" name="mcid" value="${v("mcid")}"></div>`;
       h += `<div class="f"><label>Account</label><select name="acc" required><option value="">\u2014</option>${ACC().map((a) => `<option${v("acc") === a ? " selected" : ""}>${a}</option>`).join("")}</select></div>`;
-      h += `<div class="two"><div class="f"><label>Qty</label><input name="qty" type="number" step="any" inputmode="decimal" required value="${v("qty")}"></div><div class="f"><label>Price \u20B9</label><input name="price" type="number" step="any" inputmode="decimal" required value="${v("price")}"></div></div>`;
+      h += `<div class="two"><div class="f"><label>Qty</label><input name="qty" type="number" step="any" inputmode="decimal" required value="${v("qty")}"></div><div class="f"><label>Price \u20B9</label><input name="price" type="number" step="any" inputmode="decimal" required value="${v("price")}"><div class="sub" id="pxExchNote"></div></div></div>`;
       h += `<div class="two">${dt}<div class="f"><label>Charges \u20B9 (blank = auto)</label><input name="charges" type="number" step="any" inputmode="decimal" value="${v("charges")}"></div></div>`;
       h += `<div id="newStock" class="two hide"><div class="f"><label id="symLbl">Symbol</label><input name="sym" autocomplete="off" autocapitalize="characters" value="${v("sym")}"><div class="sub" id="symHint"></div></div><div class="f"><label>Market cap</label><select name="cap">${["Large", "Mid", "Small", "Gold ETF", "Unclassified"].map((c) => `<option${v("cap") === c ? " selected" : ""}>${c}</option>`).join("")}</select></div></div>`;
     } else if (k === "mf") {
@@ -2892,6 +2986,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         const nm = f.querySelector("[name=name]");
         if (nm && nm.value.trim().length >= 2 && !S.base.stocks[nm.value.trim()]) sugInput("in", nm.value);
         preview(f);
+        exchPrice(f, k === "BSE" ? "BSE" : "NSE");
       }
       return;
     } else if (a === "sugpick") {
@@ -2978,6 +3073,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       preview(f);
       const n = ev.target.name;
       if (n === "name" && U.tKind === "in") {
+        exchSeq++;
+        pxNote("");
+        if (!EXST || EXST.name !== ev.target.value.trim()) EXST = null;
         setVal(f, "mcid", "");
         if (!S.base.stocks[ev.target.value.trim()]) setVal(f, "sym", "");
         const k = S.base.stocks[ev.target.value.trim()];
@@ -2988,6 +3086,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       if (n === "price") {
         ev.target.dataset.auto = "";
         U.priceCarry = false;
+        U.autoPx = null;
       }
       if (n === "tk" && U.tKind === "us") sugInput("us", ev.target.value);
     }
