@@ -1848,6 +1848,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const f = document.querySelector("form[data-form=trade]");
     if (!it || !f) return;
     sugHide(kind);
+    const pickSeq = ++exchSeq;
     if (kind === "us") {
       setVal(f, "tk", it.held || it.sym);
       if (!it.held && priceUntouched(f)) {
@@ -1899,7 +1900,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       const j = await getJ((ex === "BSE" ? LIVE.mcBse : LIVE.mc) + encodeURIComponent(it.mc), 8e3);
       const p = E.parseMc(j);
       const idOk = ex === "BSE" ? !j.data || !it.bse || String(j.data.BSEID || "") === it.bse || p && p.sym === it.nse : p && (!it.nse || p.sym === it.nse);
-      if (p && idOk && priceUntouched(f) && f.querySelector("[name=name]").value === it.name) {
+      if (p && idOk && pickSeq === exchSeq && priceUntouched(f) && f.querySelector("[name=name]").value === it.name) {
         const el = f.querySelector("[name=price]");
         el.value = p.price;
         el.dataset.auto = "1";
