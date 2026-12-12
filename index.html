@@ -1,0 +1,2847 @@
+<!doctype html>
+<html lang="en" data-sw="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Portfolio</title>
+<meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>:root{--bg:#0f1115;--card:#171a21;--card2:#1d212a;--bd:#262b36;--tx:#e6e8ee;--tx2:#9aa3b2;--tx3:#6b7383;--acc:#5b8def;--gain:#2fbf71;--loss:#ff6b6b;--warn:#f2a900;--r:12px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+#app{max-width:760px;margin:0 auto;padding:10px 12px 20px}
+h1{font-size:18px;margin:4px 0 2px}h2{font-size:15px;margin:18px 0 8px;color:var(--tx)}
+.sub{color:var(--tx2);font-size:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:var(--bg);z-index:5;padding:6px 0}
+.top-l{min-width:0;flex:1}
+.top-l h1{margin:2px 0 0}
+.fpath{color:var(--tx2);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin:1px 0 2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{border:1px solid var(--bd);background:var(--card);color:var(--tx2);border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer;user-select:none}
+.chip.on{background:rgba(91,141,239,.22);border-color:rgba(91,141,239,.6);color:var(--tx)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:10px;cursor:pointer;min-width:0}
+.tile.sel{border-color:var(--acc)}
+.tile .l{color:var(--tx2);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-size:17px;font-weight:650;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .d{font-size:11.5px;color:var(--tx2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g{color:var(--gain)}.r{color:var(--loss)}.w{color:var(--warn)}
+.panel{background:var(--card2);border:1px solid var(--bd);border-radius:var(--r);padding:8px;margin:8px 0;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--bd)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--tx2);font-weight:500;font-size:11.5px;cursor:pointer}
+tr:last-child td{border-bottom:none}
+tr.tot td{font-weight:650}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--card2);margin:8px 0}
+.bar>div{height:100%;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.row{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 10px;margin:6px 0;cursor:pointer}
+.row .a{display:flex;justify-content:space-between;gap:8px}
+.row .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{color:var(--tx2);font-size:12px;display:flex;justify-content:space-between;gap:8px;margin-top:2px}
+.row .vr{flex:none;text-align:right;white-space:nowrap}
+.invl{display:block;color:var(--tx3);font-size:11px;font-weight:400;margin-top:1px;white-space:nowrap}
+.seg{display:flex;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:3px;gap:3px;margin:8px 0;overflow-x:auto}
+.seg button{flex:1;border:0;background:transparent;color:var(--tx2);padding:7px 8px;border-radius:8px;font-size:13px;white-space:nowrap}
+.seg button.on{background:var(--card2);color:var(--tx);box-shadow:0 0 0 1px var(--bd)}
+form .f{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+label{color:var(--tx2);font-size:12px}
+input,select{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:9px;padding:10px;font-size:15px;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.btn.s{background:var(--card2);color:var(--tx);border:1px solid var(--bd)}
+.btn.d{background:#3a1f22;color:#ffb3b3;border:1px solid #5a2a2f}
+.btn.sm{padding:6px 10px;font-size:12.5px;font-weight:500}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.note{background:rgba(242,169,0,.12);border:1px solid rgba(242,169,0,.4);color:#ffd57a;border-radius:10px;padding:8px 10px;font-size:12.5px;margin:6px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.err{background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.45);color:#ffb3b3;border-radius:10px;padding:8px 10px;font-size:12.5px;margin:6px 0}
+.ok{background:rgba(47,191,113,.12);border:1px solid rgba(47,191,113,.4);color:#9be7bd;border-radius:10px;padding:8px 10px;font-size:12.5px;margin:6px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px}.kv div:nth-child(odd){color:var(--tx2)}.kv div:nth-child(even){text-align:right}
+nav{position:fixed;left:0;right:0;bottom:0;background:#12151b;border-top:1px solid var(--bd);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav button{background:none;border:0;color:var(--tx3);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 10px;min-width:58px}
+nav button.on{color:var(--tx)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:10.5px;background:var(--card2);color:var(--tx2);border:1px solid var(--bd);margin-left:4px}
+.tag.ib{color:#ffd57a;border-color:rgba(242,169,0,.45);background:rgba(242,169,0,.10)}
+.muted{color:var(--tx3)}
+.hide{display:none}
+
+.tree{margin:2px 0 6px 10px;padding-left:10px;border-left:2px solid rgba(91,141,239,.5)}
+.tree .tree{margin-left:4px}
+.tree .tl{color:var(--tx2);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.empty{color:var(--tx2);text-align:center;padding:36px 12px;border:1px dashed var(--bd);border-radius:12px;margin-top:12px}
+
+.top .rf{margin-left:auto;background:var(--card,#1a1d24);color:var(--tx);border:1px solid var(--bd,#2a2f3a);border-radius:50%;width:34px;height:34px;font-size:18px;line-height:1;cursor:pointer;flex:none}
+.top .rf:disabled{opacity:.6}
+.top .rf.spin{animation:pkspin 1s linear infinite}
+@keyframes pkspin{to{transform:rotate(360deg)}}
+.stamp{font-size:11.5px;color:var(--tx2);margin:0 0 8px;display:flex;flex-direction:column;gap:2px}
+.stamp .off{color:#e8a23a}
+.stamp .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2fbf71;margin-right:5px;vertical-align:middle}
+
+.chart{margin:8px 0 16px}
+.chart svg{width:100%;height:auto;display:block}
+.donut{position:relative;width:min(220px,68vw);margin:4px auto 10px}
+.donut-c{position:absolute;inset:26%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.25;pointer-events:none;color:var(--tx)}
+.donut-c b{font-size:11.5px;font-weight:650;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.donut-c span{color:var(--tx2)}
+.pie-leg{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:7px;margin-top:8px}
+.pie-leg span.on,.pprow.on,.ivrow.on,.rcol.on{outline:1px solid rgba(91,141,239,.7);border-radius:8px;background:rgba(91,141,239,.1)}
+.chart-lbl{text-align:center;font-size:12px;margin:0 0 8px;color:var(--tx)}
+.chart-lbl b{display:block;font-size:13px}
+.chart-lbl.muted{color:var(--tx3)}
+.pplist{max-height:360px;overflow:auto;padding:2px 0;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.pprow{display:grid;grid-template-columns:86px 1fr 58px;gap:6px;align-items:center;font-size:11px;padding:3px 8px;cursor:pointer}
+.ppn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx)}
+.pptrk{display:flex;height:8px}
+.ppneg,.pppos{flex:1;display:flex;height:8px}
+.ppneg{justify-content:flex-end}
+.ppneg i,.pppos i{height:8px;border-radius:2px;display:block}
+.ppv{text-align:right;font-variant-numeric:tabular-nums}
+.ivlist{display:flex;flex-direction:column;gap:8px}
+.ivrow{padding:8px;background:var(--card);border:1px solid var(--bd);border-radius:10px;cursor:pointer}
+.ivn{font-size:12px;font-weight:600;margin-bottom:4px}
+.ivb{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:11px;color:var(--tx2)}
+.ivtrk{flex:1;height:10px;background:var(--card2);border-radius:5px;overflow:hidden}
+.ivtrk i{display:block;height:100%;border-radius:5px}
+.ivtrk .invi{background:#5b8def}
+.ivtrk .vali{background:#2fbf71}
+.rcols{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;min-height:140px;padding:12px 4px 0}
+.rcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;flex:1;min-width:36px;cursor:pointer;gap:6px;padding:4px 2px;border-radius:8px}
+.rcol .rb{width:16px;border-radius:4px 4px 0 0;display:block}
+.rcol .rl{font-size:10px;color:var(--tx2);text-align:center;white-space:nowrap}
+
+.pptrk{position:relative}
+.ppzero{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(230,232,238,.45);pointer-events:none}
+.rpl-svg{width:100%;height:auto;display:block;margin-top:2px}
+.rbar{cursor:pointer}
+.oth-box{margin:8px 0 4px;padding:10px 10px 6px;background:var(--card);border:1px solid var(--bd);border-radius:12px}
+.oth-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--tx2);margin-bottom:2px}
+.othx{background:transparent;border:0;color:var(--tx);font-size:16px;line-height:1;cursor:pointer;padding:4px 8px;border-radius:8px}
+.othx:hover{background:var(--card2)}
+.pie-leg>span{display:grid;grid-template-columns:12px 1fr;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;align-items:start;width:100%;max-width:none;padding:4px 6px}
+.pie-leg>span i{width:9px;height:9px;margin-top:5px;grid-row:1/3}
+.pie-leg .pie-lab{grid-column:2;font-size:12.5px;color:var(--tx);line-height:1.3}
+.pie-leg .pie-pcts{grid-column:2;display:block;width:auto;padding:0;font-size:11px;color:var(--tx2);font-weight:400}
+.pie-leg .pie-pcts .pct2{display:inline;margin-left:8px;font-size:10.5px;color:var(--tx3)}
+
+.pie-leg-full{max-height:300px;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;align-items:stretch}
+.pie-leg-full>span{padding:2px 4px}
+.pie-leg-full .pie-lab{font-size:11.5px;line-height:1.25}
+.pie-leg-full .pie-pcts{font-size:10.5px}
+.pie-leg-full>span i{margin-top:4px}
+/* Holdings sort control (11 Dec 2026) */
+.hsort{margin:8px 0 4px}
+.hsl{font-size:11px;color:var(--tx2);margin:2px 0 -2px}
+.hsort .chips{margin-top:4px}
+.chip .sar{font-weight:700}
+.chip.dir{margin-left:auto;border-style:dashed;color:var(--tx);font-weight:600}
+
+/* Day's change on holding rows (11 Dec 2026) */
+.row .dayrow .dayc{font-weight:600;white-space:nowrap}
+.row .dayrow .dayc.na{color:var(--tx2);font-weight:400}
+
+/* New-regime slab selector (11 Dec 2026) */
+.slabch{margin:6px 0 2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav></nav>
+<script id="seed" type="application/json"></script>
+<script>(function(G) {
+  "use strict";
+  const DAY = 864e5;
+  const dnum = (d) => Date.parse(d + "T00:00:00Z");
+  const daysBetween = (a, b) => Math.round((dnum(b) - dnum(a)) / DAY);
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  function todayISO() {
+    const d = /* @__PURE__ */ new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  }
+  function fyOf(d) {
+    const y = +d.slice(0, 4), m = +d.slice(5, 7);
+    const s = m >= 4 ? y : y - 1;
+    return { from: s + "-04-01", to: s + 1 + "-03-31", label: "FY " + s + "-" + String(s + 1).slice(2) };
+  }
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function dmyToIso(s) {
+    const m = /^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/.exec(s || "");
+    if (!m) return s || "";
+    return m[3] + "-" + String(MON.indexOf(m[2][0].toUpperCase() + m[2].slice(1).toLowerCase()) + 1).padStart(2, "0") + "-" + m[1].padStart(2, "0");
+  }
+  function nseCharges(side, qty, price, set) {
+    const gross = qty * price, brok = set && set.brokerage != null ? +set.brokerage : 20, dp = set && set.dp != null ? +set.dp : 23.6;
+    const stt = r2(gross * 1e-3), exch = r2(gross * 306.99 / 1e7), ipft = r2(gross * 0.01 / 1e7), sebi = r2(gross * 10 / 1e7);
+    const gst = r2(0.18 * (brok + exch + ipft + sebi)), stamp = side === "buy" ? r2(gross * 15e-5) : 0, dpc = side === "sell" ? dp : 0;
+    const total = r2(brok + stt + exch + ipft + sebi + gst + stamp + dpc);
+    return { gross: r2(gross), brokerage: brok, stt, exchange: exch, ipft, sebi, gst, stamp, dp: dpc, total };
+  }
+  const isDebt = (cat) => /debt|liquid|gilt|bond|money market|overnight|credit|duration/i.test(cat || "");
+  const isOthMf = (cat) => !isDebt(cat) && /international|fof|overseas|global/i.test(cat || "");
+  const PX_PCT_TOL = 0.01, PX_ABS_TOL = 0.05, MF_AMT_TOL = 1;
+  const up = (v) => String(v == null ? "" : v).trim().toUpperCase();
+  const seedOwned = (x) => String(x.id || "").startsWith("seed-");
+  function matchSeedLots(B, txns) {
+    const out = {};
+    const stocks = B.stocks || {};
+    const symOf = (name, sym) => up(sym) || up(stocks[name] && stocks[name].sym) || up(name);
+    const mfSeedTx = (txns || []).filter((t) => t && seedOwned(t) && t.kind === "mf" && t.side === "buy");
+    const mfAll = (B.mfLots || []).concat(mfSeedTx.map((t) => ({ code: t.code, date: t.date, cost: t.amount })));
+    const free = { in: (B.lots || []).map(() => true), mf: mfAll.map(() => true), us: (B.usLots || []).map(() => true) };
+    const txs = [...txns].filter((x) => x && x.side === "buy" && !seedOwned(x)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at || "") < (b.at || "") ? -1 : (a.at || "") > (b.at || "") ? 1 : 0);
+    for (const x of txs) {
+      let idx = -1;
+      if (x.kind === "mf") {
+        const amt = x.amount != null && x.amount !== "" ? +x.amount : NaN;
+        if (!(amt > 0) || !x.code) continue;
+        idx = mfAll.findIndex((l, i) => free.mf[i] && String(l.code) === String(x.code) && l.date === x.date && Math.abs(+l.cost - amt) <= MF_AMT_TOL);
+        if (idx >= 0) free.mf[idx] = false;
+      } else if (x.kind === "in") {
+        const qty = +x.qty, px = +x.price;
+        if (!(qty > 0) || !(px > 0)) continue;
+        const xs = symOf(x.name, x.sym);
+        idx = (B.lots || []).findIndex((l, i) => {
+          if (!free.in[i] || l.date !== x.date) return false;
+          if (Math.abs(+l.qty - qty) > 1e-6) return false;
+          if (symOf(l.name, null) !== xs && up(l.name) !== up(x.name)) return false;
+          if (x.acc && l.acc && up(x.acc) !== up(l.acc)) return false;
+          const unit = +l.qty ? +l.cost / +l.qty : NaN;
+          const tp = l.trade_price != null ? +l.trade_price : l.tradePrice != null ? +l.tradePrice : NaN;
+          const close = (a, b) => isFinite(a) && isFinite(b) && b > 0 && (Math.abs(a - b) <= PX_ABS_TOL || Math.abs(a - b) / b <= PX_PCT_TOL);
+          return close(+l.px, px) || close(unit, px) || close(tp, px);
+        });
+        if (idx >= 0) free.in[idx] = false;
+      } else if (x.kind === "us") {
+        const qty = +x.qty, tk = up(x.tk);
+        if (!(qty > 0) || !tk) continue;
+        idx = (B.usLots || []).findIndex((l, i) => free.us[i] && up(l.tk) === tk && l.date === x.date && Math.abs(+l.qty - qty) <= 1e-6);
+        if (idx >= 0) free.us[idx] = false;
+      }
+      if (idx >= 0) out[x.id] = true;
+    }
+    return out;
+  }
+  function compute(S, asOf) {
+    const today = asOf || todayISO();
+    const B = S.base, T = B.tax, set = S.settings || {};
+    const stocks = clone(B.stocks), funds = clone(B.funds), us = clone(B.us);
+    let inLots = B.lots.map((l, i) => ({ ...l, id: "b" + i }));
+    let mfLots = B.mfLots.map((l, i) => ({ ...l, id: "m" + i }));
+    let usLots = B.usLots.map((l, i) => ({ ...l, cost: l.cost != null ? l.cost : l.qty * l.px, id: "u" + i }));
+    const rpl = B.rpl.map((r) => ({ ...r }));
+    const errors = {}, pending = [], applied = {};
+    const fxNow = B.fx;
+    const txs = [...S.txns || []].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at || "") < (b.at || "") ? -1 : 1);
+    const inBook = matchSeedLots(B, S.txns || []);
+    const fifo = (lots, match, q, qk) => {
+      const ls = lots.filter(match).sort((a, b) => (a.date || "") < (b.date || "") ? -1 : (a.date || "") > (b.date || "") ? 1 : 0);
+      const have = ls.reduce((s, l) => s + l[qk], 0);
+      if (have + 1e-6 < q) return { err: "Only " + +have.toFixed(4) + " available" };
+      const out = [];
+      let left = q;
+      for (const l of ls) {
+        if (left <= 1e-9) break;
+        const t = Math.min(left, l[qk]);
+        out.push({ lot: l, t });
+        left -= t;
+      }
+      return { parts: out };
+    };
+    for (const x of txs) {
+      try {
+        if (inBook[x.id]) continue;
+        if (x.kind === "in") {
+          const name = x.name;
+          if (!stocks[name]) stocks[name] = { name, sym: (x.sym || "").toUpperCase(), sector: x.sector || "Unclassified", industry: "Unclassified", cap: x.cap || "Unclassified", mcap: null, bucket: "Unassigned", price: +x.price, prev: null, dead: false, gold: x.cap === "Gold ETF", unlisted: false, themes: [], added: true };
+          const st = stocks[name];
+          if (!x.acc) {
+            errors[x.id] = "Account missing";
+            continue;
+          }
+          const ch = x.charges === "" || x.charges == null ? nseCharges(x.side, +x.qty, +x.price, set).total : +x.charges;
+          if (x.side === "buy") {
+            inLots.push({ name, acc: x.acc, date: x.date, qty: +x.qty, px: +x.price, cost: +x.qty * +x.price + ch, id: "t" + x.id, tx: x.id });
+          } else {
+            const f = fifo(inLots, (l) => l.name === name && l.acc === x.acc && l.qty > 1e-9, +x.qty, "qty");
+            if (f.err) {
+              errors[x.id] = f.err;
+              continue;
+            }
+            const netAll = +x.qty * +x.price - ch;
+            for (const { lot, t } of f.parts) {
+              const cps = lot.cost / lot.qty;
+              const fmv = T.fmv[name];
+              const basisPs = lot.date && lot.date <= T.fmvDate && fmv ? Math.max(cps, Math.min(fmv, +x.price)) : cps;
+              const held = lot.date ? daysBetween(lot.date, x.date) : 9999;
+              const lt = held > T.eqDays;
+              const b = st.gold ? lt ? "ltOth" : "stSlab" : lt ? "ltEq" : "stEq";
+              const net = netAll * t / +x.qty;
+              rpl.push({ cls: "in", date: x.date, name, acc: x.acc, qty: t, cost: r2(basisPs * t), net: r2(net), gain: r2(net - basisPs * t), b, buyDate: lot.date, gross: r2(t * +x.price), chg: r2(ch * t / +x.qty), src: "app", tx: x.id, held });
+              lot.qty -= t;
+              lot.cost -= cps * t;
+            }
+            inLots = inLots.filter((l) => l.qty > 1e-9);
+          }
+          if (x.price > 0 && (!st.pxAt || x.date >= st.pxAt) && st.added) st.price = +x.price;
+        } else if (x.kind === "mf") {
+          const f = funds[x.code];
+          if (!f) {
+            errors[x.id] = "Unknown scheme";
+            continue;
+          }
+          if (x.side === "buy") {
+            let nav = x.nav ? +x.nav : null, units = x.units ? +x.units : null;
+            if (!units && !nav && f.navHist && f.navHist[x.date]) nav = f.navHist[x.date];
+            if (!units && nav) units = Math.round(+x.amount * (1 - 5e-5) / nav * 1e3 + 1e-7) / 1e3;
+            if (!units) {
+              pending.push({ id: x.id, code: x.code, short: f.short, date: x.date, amount: +x.amount });
+              continue;
+            }
+            applied[x.id] = { units, nav: nav || +x.amount / units };
+            mfLots.push({ code: x.code, date: x.date, units, cost: +x.amount, id: "t" + x.id, tx: x.id });
+          } else {
+            const nav = +x.nav || 0;
+            let units = x.units ? +x.units : nav ? +x.amount / nav : 0;
+            if (!units || !nav) {
+              errors[x.id] = "NAV and units/amount needed";
+              continue;
+            }
+            const ff = fifo(mfLots, (l) => l.code === x.code && l.units > 1e-9, units, "units");
+            if (ff.err) {
+              errors[x.id] = ff.err;
+              continue;
+            }
+            const gross = units * nav, stt = gross * 1e-5, load = gross * (+x.exitLoad || 0) / 100, netAll = gross - stt - load;
+            const debt = isDebt(f.cat), oth = isOthMf(f.cat);
+            for (const { lot, t } of ff.parts) {
+              const cpu = lot.cost / lot.units, held = daysBetween(lot.date, x.date);
+              const lt = !debt && held > (oth ? T.othDays : T.eqDays);
+              const b = debt ? "stSlab" : oth ? lt ? "ltOth" : "stSlab" : lt ? "ltEq" : "stEq";
+              const net = netAll * t / units;
+              rpl.push({ cls: "mf", date: x.date, name: f.short, code: x.code, acc: "", qty: t, cost: r2(cpu * t), net: r2(net), gain: r2(net - cpu * t), b, buyDate: lot.date, gross: r2(t * nav), chg: r2((stt + load) * t / units), src: "app", tx: x.id, held });
+              lot.units -= t;
+              lot.cost -= cpu * t;
+            }
+            mfLots = mfLots.filter((l) => l.units > 1e-9);
+          }
+        } else if (x.kind === "us") {
+          const tk = (x.tk || "").toUpperCase();
+          if (!us[tk]) us[tk] = { tk, short: x.short || tk, name: x.short || tk, sector: x.sector || "Unclassified", price: +x.price, prev: null, added: true };
+          const fx = +x.fx || fxNow, ch = +x.charges || 0;
+          if (x.side === "buy") {
+            usLots.push({ tk, date: x.date, qty: +x.qty, px: +x.price, fx, cost: +x.qty * +x.price + ch, id: "t" + x.id, tx: x.id });
+          } else {
+            const ff = fifo(usLots, (l) => l.tk === tk && l.qty > 1e-9, +x.qty, "qty");
+            if (ff.err) {
+              errors[x.id] = ff.err;
+              continue;
+            }
+            const netAll = +x.qty * +x.price - ch;
+            for (const { lot, t } of ff.parts) {
+              const cps = lot.cost / lot.qty, held = daysBetween(lot.date, x.date);
+              const b = held > T.othDays ? "ltOth" : "stSlab";
+              const netUsd = netAll * t / +x.qty, costInr = cps * t * (lot.fx || fx);
+              rpl.push({ cls: "us", date: x.date, name: tk, acc: "", qty: t, cost: r2(costInr), net: r2(netUsd * fx), gain: r2(netUsd * fx - costInr), b, buyDate: lot.date, gross: r2(t * +x.price * fx), chg: r2(ch * t / +x.qty * fx), usd: { cost: r2(cps * t), net: r2(netUsd), buyFx: lot.fx || fx, sellFx: fx }, src: "app", tx: x.id, held });
+              lot.qty -= t;
+              lot.cost -= cps * t;
+            }
+            usLots = usLots.filter((l) => l.qty > 1e-9);
+          }
+        }
+      } catch (e) {
+        errors[x.id] = String(e && e.message || e);
+      }
+    }
+    const inH = {};
+    for (const l of inLots) {
+      const s = stocks[l.name];
+      if (!s) continue;
+      const k = l.name;
+      const h = inH[k] || (inH[k] = { ...s, qty: 0, inv: 0, lots: [], accs: {} });
+      h.qty += l.qty;
+      h.inv += l.cost;
+      h.lots.push(l);
+      h.accs[l.acc] = (h.accs[l.acc] || 0) + l.qty;
+    }
+    const mfH = {};
+    for (const l of mfLots) {
+      const f = funds[l.code];
+      const h = mfH[l.code] || (mfH[l.code] = { ...f, units: 0, cost: 0, lots: [] });
+      h.units += l.units;
+      h.cost += l.cost;
+      h.lots.push(l);
+    }
+    const unitsAt = (code, d) => {
+      const f = funds[code];
+      let u = 0;
+      mfLots.forEach((l) => {
+        if (l.code == code && l.date <= d) u += l.units;
+      });
+      rpl.forEach((r) => {
+        if (r.cls === "mf" && (r.code == code || !r.code && f && r.name === f.short) && r.buyDate <= d && r.date > d) u += r.qty;
+      });
+      return u;
+    };
+    Object.values(mfH).forEach((h) => {
+      h.val = h.units * (h.nav || 0);
+      h.pnl = h.val - h.cost;
+      h.dayUnits = h.prev != null && h.prevDate ? unitsAt(h.code, dmyToIso(h.prevDate)) : 0;
+      h.day = h.prev != null && h.nav > 0 ? h.dayUnits * (h.nav - h.prev) : 0;
+      h.dayBase = h.prev != null && h.nav > 0 ? h.dayUnits * h.prev : 0;
+    });
+    const usH = {};
+    for (const l of usLots) {
+      const u = us[l.tk];
+      const h = usH[l.tk] || (usH[l.tk] = { ...u, qty: 0, cost: 0, lots: [] });
+      h.qty += l.qty;
+      h.cost += l.cost;
+      h.lots.push(l);
+    }
+    Object.values(usH).forEach((h) => {
+      h.ok = h.price > 0;
+      h.val = h.ok ? h.qty * h.price : 0;
+      h.pnl = h.ok ? h.val - h.cost : 0;
+      h.day = h.ok && h.prev > 0 ? h.qty * (h.price - h.prev) : 0;
+      h.dayBase = h.ok && h.prev > 0 ? h.qty * h.prev : 0;
+    });
+    return { today, stocks, funds, us, inLots, mfLots, usLots, inH, mfH, usH, rpl, errors, pending, applied, inBook, fx: fxNow, fds: B.fds, ret: B.ret, tax: T, accts: B.accts };
+  }
+  function stockView(M, accs) {
+    const rows = [];
+    for (const h of Object.values(M.inH)) {
+      const ls = h.lots.filter((l) => accs.includes(l.acc));
+      if (!ls.length) continue;
+      const qty = ls.reduce((s, l) => s + l.qty, 0), inv = ls.reduce((s, l) => s + l.cost, 0);
+      const price = h.dead ? 0 : h.price, val = qty * price;
+      const day = !h.dead && h.prev != null ? qty * (price - h.prev) : 0, dayBase = !h.dead && h.prev != null ? qty * h.prev : 0;
+      rows.push({ ...h, lots: ls, qty, inv, val, pnl: val - inv, pp: inv ? (val - inv) / inv * 100 : 0, avg: qty ? inv / qty : 0, day, dayBase });
+    }
+    const tv = rows.reduce((s, r) => s + r.val, 0);
+    rows.forEach((r) => {
+      r.w = tv ? r.val / tv * 100 : 0;
+    });
+    return rows;
+  }
+  function txScope(lots, sl, m, T) {
+    const G2 = { stEq: 0, stSlab: 0, ltEq: 0, ltOth: 0 };
+    let stl = 0, ltl = 0, gain = 0, stG = 0, ltG = 0;
+    lots.forEach((l) => {
+      const st2 = l.b === "stEq" || l.b === "stSlab";
+      gain += l.g;
+      if (st2) stG += l.g;
+      else ltG += l.g;
+      if (l.g >= 0) G2[l.b] += l.g;
+      else if (st2) stl -= l.g;
+      else ltl -= l.g;
+    });
+    const N = { ...G2 };
+    const off = (pool, keys) => {
+      keys.forEach((k) => {
+        const t = Math.min(pool, N[k]);
+        N[k] -= t;
+        pool -= t;
+      });
+      return pool;
+    };
+    const stCarry = off(stl, sl > T.eqST ? ["stSlab", "stEq"] : ["stEq", "stSlab"]);
+    off(stCarry, ["ltOth", "ltEq"]);
+    off(ltl, ["ltOth", "ltEq"]);
+    const ex = Math.min(T.exempt, N.ltEq), ltEqN = N.ltEq - ex;
+    const st = (N.stEq * T.eqST + N.stSlab * sl) * m, lt = (ltEqN * T.eqLT + N.ltOth * T.othLT) * m;
+    return { gain, stG, ltG, st, lt, tax: st + lt, ex, ltEqNet: N.ltEq, headroom: Math.max(0, T.exempt - N.ltEq), stN: N.stEq + N.stSlab, ltN: ltEqN + N.ltOth };
+  }
+  function fyRows(M, kinds, accs, fy) {
+    return M.rpl.filter((r) => kinds.includes(r.cls) && r.date >= fy.from && r.date <= fy.to && (r.cls !== "in" || !accs || accs.includes(r.acc)));
+  }
+  function fyTax(M, rows, slab, sur) {
+    const m = (1 + (sur || 0) / 100) * (1 + M.tax.cess);
+    return txScope(rows.map((r) => ({ b: r.b, g: r.gain })), slab / 100, m, M.tax);
+  }
+  function parseAmfi(txt) {
+    const out = {};
+    txt.split(/\r?\n/).forEach((ln) => {
+      const p = ln.split(";");
+      if (p.length >= 6 && /^\d+$/.test(p[0].trim())) {
+        const k = p.length >= 8 ? 6 : 4;
+        const nav = parseFloat(p[k]);
+        if (nav > 0) out[p[0].trim()] = [nav, p[k + 1].trim()];
+      }
+    });
+    return out;
+  }
+  function parseAmfiHist(txt) {
+    const out = {};
+    txt.split(/\r?\n/).forEach((ln) => {
+      const p = ln.split(";");
+      if (p.length >= 8 && /^\d+$/.test(p[0].trim())) {
+        const nav = parseFloat(p[6]);
+        const d = dmyToIso(p[7].trim());
+        if (nav > 0 && /^\d{4}-\d\d-\d\d$/.test(d)) (out[p[0].trim()] = out[p[0].trim()] || {})[d] = nav;
+      }
+    });
+    return out;
+  }
+  function parseYahoo(j) {
+    const out = {};
+    const put = (meta) => {
+      if (meta && meta.symbol && meta.regularMarketPrice > 0) out[meta.symbol] = { price: meta.regularMarketPrice, prev: meta.chartPreviousClose || meta.previousClose || null, time: meta.regularMarketTime || null };
+    };
+    if (j && j.spark && j.spark.result) j.spark.result.forEach((r) => (r.response || []).forEach((x) => put(x.meta)));
+    if (j && j.chart && j.chart.result) j.chart.result.forEach((r) => put(r.meta));
+    if (j && !j.spark && !j.chart) Object.keys(j).forEach((k) => {
+      const v = j[k];
+      if (v && v.symbol && Array.isArray(v.close)) {
+        const c = v.close.filter((x) => x != null);
+        if (c.length) out[v.symbol] = { price: c[c.length - 1], prev: v.chartPreviousClose || v.previousClose || null, time: (v.timestamp || []).slice(-1)[0] || null };
+      }
+    });
+    return out;
+  }
+  const num = (x) => {
+    const v = typeof x === "number" ? x : parseFloat(String(x == null ? "" : x).replace(/,/g, ""));
+    return isFinite(v) ? v : NaN;
+  };
+  function parseMc(j) {
+    const d = j && j.data;
+    if (!d) return null;
+    const price = num(d.pricecurrent), prev = num(d.priceprevclose);
+    if (!(price > 0) || !(prev > 0)) return null;
+    const m = /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d)/.exec(String(d.lastupd || ""));
+    return { sym: d.NSEID || null, price, prev, prevDate: d.PREVDATE || null, at: m ? m[1] + "T" + m[2] + "+05:30" : null, date: m ? m[1] : null };
+  }
+  function parseCnbc(j) {
+    const out = {};
+    let q = j && j.FormattedQuoteResult && j.FormattedQuoteResult.FormattedQuote;
+    if (!q) return out;
+    if (!Array.isArray(q)) q = [q];
+    q.forEach((x) => {
+      if (!x || !x.symbol || String(x.code) !== "0") return;
+      const price = num(x.last), prev = num(x.previous_day_closing);
+      if (price > 0 && prev > 0) out[x.symbol] = { price, prev, date: x.last_time || null, status: x.curmktstatus || null };
+    });
+    return out;
+  }
+  function parseMfapi(j) {
+    if (!j || !Array.isArray(j.data)) return [];
+    const r = [];
+    j.data.forEach((x) => {
+      const n = num(x && x.nav), m = /^(\d\d)-(\d\d)-(\d{4})$/.exec(String(x && x.date || ""));
+      if (n > 0 && m) r.push([n, m[3] + "-" + m[2] + "-" + m[1]]);
+    });
+    return r.sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
+  }
+  function parseNps(j) {
+    if (!j) return null;
+    const nav = num(j.NAV), m = /^(\d\d)-(\d\d)-(\d{4})$/.exec(String(j["Last Updated"] || j.LastUpdated || ""));
+    return nav > 0 && m ? { code: j["Scheme Code"] || null, nav, date: m[3] + "-" + m[2] + "-" + m[1] } : null;
+  }
+  function parseFx(j) {
+    const v = j && (j.rates && num(j.rates.INR) || j.usd && num(j.usd.inr));
+    return v > 40 && v < 200 ? +v.toFixed(4) : null;
+  }
+  function zoneParts(ms, tz) {
+    const f = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "numeric", minute: "numeric", hour12: false });
+    const o = {};
+    f.formatToParts(new Date(ms)).forEach((p) => {
+      o[p.type] = p.value;
+    });
+    return { wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(o.weekday), min: +o.hour % 24 * 60 + +o.minute };
+  }
+  function nseOpen(ms) {
+    const z = zoneParts(ms, "Asia/Kolkata");
+    return z.wd >= 1 && z.wd <= 5 && z.min >= 550 && z.min <= 950;
+  }
+  function usOpen(ms) {
+    const z = zoneParts(ms, "America/New_York");
+    return z.wd >= 1 && z.wd <= 5 && z.min >= 565 && z.min <= 970;
+  }
+  G.PFE = { compute, matchSeedLots, stockView, txScope, fyRows, fyTax, fyOf, nseCharges, parseAmfi, parseAmfiHist, parseYahoo, parseMc, parseCnbc, parseMfapi, parseNps, parseFx, nseOpen, usOpen, todayISO, daysBetween, dmyToIso, isDebt, isOthMf, r2 };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>(function() {
+  "use strict";
+  const E = window.PFE;
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  function gIN(i) {
+    if (i.length <= 3) return i;
+    const l3 = i.slice(-3);
+    let r = i.slice(0, -3);
+    const p = [];
+    while (r.length > 2) {
+      p.unshift(r.slice(-2));
+      r = r.slice(0, -2);
+    }
+    if (r) p.unshift(r);
+    return p.join(",") + "," + l3;
+  }
+  const num = (v, dp = 0) => {
+    const n = v < 0;
+    const s = Math.abs(v).toFixed(dp);
+    const [i, d] = s.split(".");
+    return (n ? "-" : "") + gIN(i) + (d ? "." + d : "");
+  };
+  const rs = (v, dp = 0) => (v < 0 ? "-\u20B9" : "\u20B9") + num(Math.abs(v), dp);
+  const srs = (v, dp = 0) => (v > 0 ? "+" : "") + rs(v, dp);
+  const sh = (v) => {
+    const a = Math.abs(v), s = v < 0 ? "-" : "";
+    if (a >= 1e7) return s + "\u20B9" + (a / 1e7).toFixed(2) + " Cr";
+    if (a >= 1e5) return s + "\u20B9" + (a / 1e5).toFixed(2) + " L";
+    return s + "\u20B9" + num(a);
+  };
+  const ssh = (v) => (v > 0 ? "+" : "") + sh(v);
+  const shk = (v) => {
+    const s = v > 0 ? "+" : v < 0 ? "-" : "";
+    const a = Math.abs(v);
+    if (a >= 1e7) return s + "\u20B9" + (a / 1e7).toFixed(2) + " Cr";
+    if (a >= 1e5) return s + "\u20B9" + (a / 1e5).toFixed(2) + " L";
+    if (a >= 1e3) return s + "\u20B9" + (a / 1e3).toFixed(1) + "k";
+    return s + "\u20B9" + num(Math.round(a));
+  };
+  const pc = (v, sg = true) => (sg && v > 0 ? "+" : "") + (isFinite(v) ? v.toFixed(2) : "0.00") + "%";
+  const usd = (v, dp = 2) => (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const tc = (v) => v > 4e-3 ? "g" : v < -4e-3 ? "r" : "";
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const fd = (iso) => {
+    if (!iso) return "\u2014";
+    const p = iso.split("-");
+    return p.length === 3 ? `${+p[2]} ${MON[+p[1] - 1]} ${p[0].slice(2)}` : iso;
+  };
+  const ageTxt = (d) => d < 0 ? "\u2014" : d >= 365 ? (d / 365.25).toFixed(1) + " y" : d + " d";
+  const q = (v) => Math.abs(v - Math.round(v)) < 1e-6 ? num(Math.round(v)) : (+v.toFixed(4)).toString();
+  const DBN = "portfolio-keeper", KEY = "state", STORE_MS = 800;
+  function tmo(p, ms, label) {
+    return new Promise((res, rej) => {
+      let done = 0;
+      const t = setTimeout(() => {
+        if (!done) {
+          done = 1;
+          rej(new Error(label || "timeout"));
+        }
+      }, ms);
+      p.then((v) => {
+        if (!done) {
+          done = 1;
+          clearTimeout(t);
+          res(v);
+        }
+      }, (e) => {
+        if (!done) {
+          done = 1;
+          clearTimeout(t);
+          rej(e);
+        }
+      });
+    });
+  }
+  function idb() {
+    return tmo(new Promise((res, rej) => {
+      try {
+        if (!window.indexedDB) return rej(new Error("no idb"));
+        const r = indexedDB.open(DBN, 1);
+        r.onupgradeneeded = () => {
+          try {
+            r.result.createObjectStore("kv");
+          } catch (e) {
+          }
+        };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error || new Error("idb"));
+        r.onblocked = () => rej(new Error("idb blocked"));
+      } catch (e) {
+        rej(e);
+      }
+    }), STORE_MS, "idb timeout");
+  }
+  let loadFailed = false;
+  async function load() {
+    loadFailed = false;
+    try {
+      const db = await idb();
+      return await tmo(new Promise((res, rej) => {
+        try {
+          const t = db.transaction("kv").objectStore("kv").get(KEY);
+          t.onsuccess = () => res(t.result || null);
+          t.onerror = () => res(null);
+        } catch (e) {
+          rej(e);
+        }
+      }), STORE_MS, "idb get timeout");
+    } catch (e) {
+      loadFailed = true;
+      try {
+        const v = JSON.parse(window.localStorage && localStorage.getItem(DBN) || "null");
+        if (v) loadFailed = false;
+        return v;
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+  async function save() {
+    if (!S) return;
+    try {
+      if (!S.meta) S.meta = {};
+      S.meta.saved = (/* @__PURE__ */ new Date()).toISOString();
+    } catch (_) {
+    }
+    try {
+      const db = await idb();
+      const payload = JSON.parse(JSON.stringify(S));
+      await tmo(new Promise((res, rej) => {
+        try {
+          const t = db.transaction("kv", "readwrite");
+          t.objectStore("kv").put(payload, KEY);
+          t.oncomplete = res;
+          t.onerror = () => rej(t.error);
+        } catch (e) {
+          rej(e);
+        }
+      }), STORE_MS, "idb put timeout");
+    } catch (e) {
+      try {
+        localStorage.setItem(DBN, JSON.stringify(S));
+      } catch (_) {
+        try {
+          toast("Could not save on this device", "err");
+        } catch (e2) {
+        }
+      }
+    }
+  }
+  let SEED = null;
+  try {
+    const SEED_EL = document.getElementById("seed");
+    const raw = SEED_EL && SEED_EL.textContent ? SEED_EL.textContent.trim() : "";
+    if (raw && raw.charAt(0) === "{") SEED = JSON.parse(raw);
+  } catch (e) {
+    SEED = null;
+  }
+  const DEF_SET = { brokerage: 20, dp: 23.6, slab: 20, sur: 0, proxy: "", live: true };
+  const SLAB_LS = "portfolio-keeper-slab";
+  const SLABS = [[20, "\u20B916\u201320 L"], [25, "\u20B920\u201324 L"], [30, "above \u20B924 L"]];
+  const slabOk = (v) => SLABS.some(([s]) => s === +v);
+  const slabEff = (s) => +(s * 1.04).toFixed(1);
+  function slabLoad() {
+    try {
+      const v = window.localStorage && localStorage.getItem(SLAB_LS);
+      if (v != null && slabOk(v)) S.settings.slab = +v;
+      else if (!slabOk(S.settings.slab)) S.settings.slab = 20;
+    } catch (_) {
+      if (!slabOk(S.settings.slab)) S.settings.slab = 20;
+    }
+  }
+  function slabSet(v) {
+    if (!slabOk(v)) return;
+    S.settings.slab = +v;
+    try {
+      if (window.localStorage) localStorage.setItem(SLAB_LS, String(+v));
+    } catch (_) {
+    }
+  }
+  const slabChips = () => `<div class="chips slabch">${SLABS.map(([s, r]) => `<span class="chip${+S.settings.slab === s ? " on" : ""}" data-a="slab" data-k="${s}" role="button" aria-pressed="${+S.settings.slab === s}">${s}% \xB7 ${r}</span>`).join("")}</div><div class="sub">New-regime income slab ${S.settings.slab}% + 4% cess = ${slabEff(+S.settings.slab)}% \xB7 applies to short-term gains taxed at slab (US, gold, debt/Nasdaq funds)</div>`;
+  function fresh(seed) {
+    const b = JSON.parse(JSON.stringify(seed));
+    const tx = b.txns || [];
+    delete b.txns;
+    return { v: 1, base: b, txns: tx, settings: { ...DEF_SET }, meta: { created: (/* @__PURE__ */ new Date()).toISOString(), lastExport: null, refresh: {} } };
+  }
+  let S = null, M = null;
+  const U = { tab: "dash", mkt: "", cat: "", on: {}, panel: "", hSort: "val", hDir: "desc", tKind: "in", tSide: "buy", edit: null, msg: null, busy: false, install: null, rSec: "", clbl: "", oth: "" };
+  const ACC = () => S.base.accts;
+  const syncOn = () => {
+    try {
+      if (S && S.base && S.base.accts && !S.base.accts.some((a) => a in U.on)) S.base.accts.forEach((a) => {
+        U.on[a] = 1;
+      });
+    } catch (_) {
+    }
+  };
+  const recompute = () => {
+    try {
+      syncOn();
+      M = E.compute(S);
+      return true;
+    } catch (e) {
+      M = null;
+      U.msg = { t: "Could not compute holdings: " + (e && e.message || e), k: "err" };
+      return false;
+    }
+  };
+  function toast(t, k) {
+    U.msg = { t, k: k || "ok" };
+    render();
+  }
+  function dash(opt) {
+    opt = opt || {};
+    const mkt = opt.mkt != null ? opt.mkt : U.mkt;
+    const cat = opt.cat != null ? opt.cat : U.cat;
+    const accs = opt.accs || ACC().filter((a) => U.on[a]);
+    const wide = !mkt || mkt === "all";
+    const showIn = (wide || mkt === "in" && cat !== "mf") && accs.length > 0;
+    const showMf = wide || mkt === "in" && cat !== "in";
+    const showUs = wide || mkt === "us";
+    const showFd = wide || mkt === "debt";
+    const showRet = wide || mkt === "ret";
+    const sv = showIn ? E.stockView(M, accs) : [];
+    const gold = sv.filter((h) => h.gold), eq = sv.filter((h) => !h.gold);
+    const sum = (a, k) => a.reduce((s, r) => s + (r[k] || 0), 0);
+    const mf = Object.values(M.mfH), us = Object.values(M.usH).filter((u) => u.ok);
+    const fx = M.fx, npsU = M.ret.nps.units, npsN = M.ret.nps.nav;
+    const npsEq = npsU.e * npsN.e, npsDebt = npsU.c * npsN.c + npsU.g * npsN.g, npsVal = npsEq + npsDebt;
+    const C = [];
+    if (showIn) {
+      C.push({ k: "in", label: "Indian stocks", inv: sum(eq, "inv"), val: sum(eq, "val"), day: sum(eq, "day"), dayBase: sum(eq, "dayBase"), col: "#2F6FED" });
+      if (gold.length) C.push({ k: "gold", label: "Gold ETF", inv: sum(gold, "inv"), val: sum(gold, "val"), day: sum(gold, "day"), dayBase: sum(gold, "dayBase"), col: "#C9A227" });
+    }
+    if (showMf) C.push({ k: "mf", label: "Mutual funds", inv: sum(mf, "cost"), val: sum(mf, "val"), day: sum(mf, "day"), dayBase: sum(mf, "dayBase"), col: "#7B4FD6" });
+    if (showUs) C.push({ k: "us", label: "US stocks", inv: sum(us, "cost") * fx, val: sum(us, "val") * fx, day: sum(us, "day") * fx, dayBase: sum(us, "dayBase") * fx, col: "#E0479E" });
+    if (showFd) C.push({ k: "fd", label: "FD / PPF", inv: sum(M.fds, "cost"), val: sum(M.fds, "val"), day: 0, dayBase: 0, col: "#F2A900" });
+    if (showRet) {
+      C.push({ k: "pf", label: "PF", inv: M.ret.pf, val: M.ret.pf, day: 0, dayBase: 0, col: "#0E7C66" });
+      C.push({ k: "nps", label: "NPS", inv: M.ret.nps.cost, val: npsVal, day: 0, dayBase: 0, col: "#5B4B8A" });
+    }
+    C.forEach((c) => {
+      c.pnl = c.val - c.inv;
+      c.pp = c.inv ? c.pnl / c.inv * 100 : 0;
+    });
+    const T = { inv: sum(C, "inv"), val: sum(C, "val"), day: sum(C, "day"), dayBase: sum(C, "dayBase") };
+    T.pnl = T.val - T.inv;
+    T.pp = T.inv ? T.pnl / T.inv * 100 : 0;
+    T.dp = T.dayBase ? T.day / T.dayBase * 100 : 0;
+    const head = wide ? "Grand total" : mkt === "in" && !cat ? "Indian market" : mkt === "in" && cat === "in" ? "Stocks" : mkt === "in" && cat === "mf" ? "Funds" : mkt === "us" ? "US stocks" : mkt === "debt" ? "Debt" : mkt === "ret" ? "Retirement" : "";
+    return { accs, showIn, showMf, showUs, showFd, showRet, sv, C, T, head, npsVal, npsEq, npsDebt, all: wide, mkt, cat };
+  }
+  const tile = (id, l, v, d, cls) => `<div class="tile${U.panel === id ? " sel" : ""}" data-a="panel" data-k="${id}"><div class="l">${esc(l)}</div><div class="v ${cls || ""}">${v}</div>${d ? `<div class="d ${cls || ""}">${d}</div>` : ""}</div>`;
+  const tbl = (head, rows, tot) => `<table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}${tot ? `<tr class="tot">${tot.map((c) => `<td>${c}</td>`).join("")}</tr>` : ""}</tbody></table>`;
+  const panel = (id, html) => U.panel === id ? `<div class="panel">${html}</div>` : "";
+  const plc = (v, p) => `<span class="${tc(v)}">${ssh(v)}${p != null ? " (" + pc(p) + ")" : ""}</span>`;
+  const ICON = { dash: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 9h8V3h-8z"/>', hold: '<path d="M4 6h16M4 12h16M4 18h10"/>', rpl: '<path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/>', trade: '<path d="M12 5v14M5 12h14"/>', data: '<path d="M4 7c0-2 16-2 16 0v10c0 2-16 2-16 0zM4 7c0 2 16 2 16 0M4 12c0 2 16 2 16 0"/>' };
+  const navB = (k, l) => `<button class="${U.tab === k ? "on" : ""}" data-a="tab" data-k="${k}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}</button>`;
+  const MKTS = [["all", "All"], ["in", "Indian market"], ["us", "US market"], ["debt", "Debt"], ["ret", "Retirement"]];
+  function accTap(obj, k) {
+    const accs = ACC();
+    if (accs.every((x) => obj[x])) accs.forEach((x) => {
+      obj[x] = x === k ? 1 : 0;
+    });
+    else obj[k] = obj[k] ? 0 : 1;
+  }
+  function accAll(obj) {
+    const accs = ACC(), all = accs.every((x) => obj[x]);
+    accs.forEach((x) => {
+      obj[x] = all ? 0 : 1;
+    });
+  }
+  function filterTree() {
+    const accs = ACC(), anyAcc = accs.some((x) => U.on[x]), allAcc = accs.every((x) => U.on[x]);
+    let h = `<div class="chips">${MKTS.map(([k, l]) => `<span class="chip${U.mkt === k ? " on" : ""}" data-a="mkt" data-k="${k}">${l}</span>`).join("")}</div>`;
+    if (U.mkt === "in") {
+      h += `<div class="tree"><div class="tl">Indian market</div><div class="chips"><span class="chip${U.cat === "in" ? " on" : ""}" data-a="cat" data-k="in">Stocks</span><span class="chip${U.cat === "mf" ? " on" : ""}" data-a="cat" data-k="mf">Funds</span></div>`;
+      if (U.cat === "in") h += `<div class="tree"><div class="tl">Accounts</div><div class="chips"><span class="chip${allAcc ? " on" : ""}" data-a="accall">All accounts</span>${accs.map((x) => `<span class="chip${U.on[x] ? " on" : ""}" data-a="acc" data-k="${x}">${esc(x)}</span>`).join("")}</div>${anyAcc ? "" : '<div class="sub">Pick at least one account</div>'}</div>`;
+      h += `</div>`;
+    } else if (U.mkt === "us") h += `<div class="tree"><div class="tl">US market</div><div class="chips"><span class="chip on">US stocks</span></div></div>`;
+    else if (U.mkt === "debt") h += `<div class="tree"><div class="tl">Debt</div><div class="chips"><span class="chip on">FD/PPF</span></div></div>`;
+    else if (U.mkt === "ret") h += `<div class="tree"><div class="tl">Retirement</div><div class="chips"><span class="chip on">PF/NPS</span></div></div>`;
+    return h;
+  }
+  function filterPath() {
+    if (!U.mkt) return "";
+    if (U.mkt === "all") return "All";
+    const mk = { in: "Indian market", us: "US market", debt: "Debt", ret: "Retirement" };
+    let p = mk[U.mkt] || U.mkt;
+    if (U.mkt === "in") {
+      if (U.cat === "in") {
+        p += " \u203A Stocks";
+        const accs = ACC().filter((a) => U.on[a]);
+        if (!accs.length) p += " \u203A no account";
+        else if (accs.length === ACC().length) p += " \u203A All accounts";
+        else p += " \u203A " + accs.join(" + ");
+      } else if (U.cat === "mf") p += " \u203A Funds";
+    } else if (U.mkt === "us") p += " \u203A US stocks";
+    else if (U.mkt === "debt") p += " \u203A FD/PPF";
+    else if (U.mkt === "ret") p += " \u203A PF/NPS";
+    return p;
+  }
+  const PCOLS = ["#2F6FED", "#7B4FD6", "#E0479E", "#F2A900", "#0E7C66", "#16A6A0", "#F28C28", "#5B4B8A", "#C44536", "#3D8B5F", "#4A90D9", "#B85C38", "#6C5CE7", "#00A3A1", "#E17055", "#0984A3", "#A29BFE", "#FD79A8", "#8A94A6"];
+  function allSlices(items) {
+    return (items || []).filter((x) => x && x.val > 0).sort((x, y) => y.val - x.val);
+  }
+  const OTH_MAX_SHARE = 0.3, OTH_MIN_COUNT = 10;
+  function packSlices(items) {
+    const a = allSlices(items);
+    const tot = a.reduce((s, x) => s + x.val, 0);
+    if (!a.length || !(tot > 0) || a.length <= OTH_MIN_COUNT) return a;
+    let rest = tot, k = 0;
+    while (k < a.length && rest > OTH_MAX_SHARE * tot + 1e-6) {
+      rest -= a[k].val;
+      k += 1;
+    }
+    if (a.length - k <= OTH_MIN_COUNT) return a;
+    const head = a.slice(0, k), tail = a.slice(k);
+    head.push({ k: "oth", label: "Others", val: tail.reduce((s, x) => s + x.val, 0), col: "#6b7383", kids: tail });
+    return head;
+  }
+  function packExpand(kids, parentPieTotal, kind) {
+    if (kind === "oth") return allSlices(kids);
+    return packSlices(kids);
+  }
+  function holdingKids(kind, accs) {
+    const a = accs && accs.length ? accs : ACC();
+    if (kind === "in") return E.stockView(M, a).map((r) => ({ k: r.name, label: r.name, val: r.val }));
+    if (kind === "us") return Object.values(M.usH).filter((u) => u.ok).map((u) => ({ k: u.tk, label: u.short, val: u.val * M.fx }));
+    return [];
+  }
+  function othOpen(id, sliceK) {
+    const key = id + ":" + sliceK, stem = id + "-" + sliceK;
+    return U.oth === key || !!(U.oth && (U.oth === stem || U.oth.startsWith(stem + ":") || U.oth.startsWith(stem + "-")));
+  }
+  function pieSlices(id, slices, opt) {
+    opt = opt || {};
+    const tot = (slices || []).reduce((s, x) => s + (x.val || 0), 0);
+    if (!(tot > 0)) return "";
+    const cx = 100, cy = 100, r1 = 84, r0 = 52;
+    const pts = (r, a2) => [cx + r * Math.cos(a2), cy + r * Math.sin(a2)];
+    const ring = (a0, a1) => {
+      const span = a1 - a0;
+      if (span >= 2 * Math.PI - 1e-8) {
+        const m = a0 + Math.PI;
+        const [x02, y02] = pts(r1, a0), [x12, y12] = pts(r1, m), [x22, y22] = pts(r1, a0 + 2 * Math.PI - 1e-6);
+        const [i2, j2] = pts(r0, a0 + 2 * Math.PI - 1e-6), [i1, j1] = pts(r0, m), [i0, j0] = pts(r0, a0);
+        return `M${x02} ${y02} A${r1} ${r1} 0 1 1 ${x12} ${y12} A${r1} ${r1} 0 1 1 ${x22} ${y22} L${i2} ${j2} A${r0} ${r0} 0 1 0 ${i1} ${j1} A${r0} ${r0} 0 1 0 ${i0} ${j0} Z`;
+      }
+      const large = span > Math.PI ? 1 : 0;
+      const [x0, y0] = pts(r1, a0), [x1, y1] = pts(r1, a1);
+      const [x2, y2] = pts(r0, a1), [x3, y3] = pts(r0, a0);
+      return `M${x0} ${y0} A${r1} ${r1} 0 ${large} 1 ${x1} ${y1} L${x2} ${y2} A${r0} ${r0} 0 ${large} 0 ${x3} ${y3} Z`;
+    };
+    const tau = 2 * Math.PI;
+    let spans = slices.map((s) => s.val / tot * tau);
+    let minArc = 0.046;
+    const cap = tau * 0.22;
+    if (slices.length * minArc > cap) minArc = cap / Math.max(1, slices.length);
+    spans = spans.map((s) => Math.max(s, minArc));
+    let spanSum = spans.reduce((s, x) => s + x, 0);
+    if (spanSum > tau) {
+      const extra = spanSum - tau;
+      const room = spans.map((s) => Math.max(0, s - minArc));
+      const roomSum = room.reduce((s, x) => s + x, 0);
+      spans = roomSum > 0 ? spans.map((s, i) => s - extra * (room[i] / roomSum)) : spans.map((s) => s * tau / spanSum);
+    }
+    const swStroke = slices.length > 12 ? "1.1" : "1.6";
+    let a = -Math.PI / 2, paths = "";
+    slices.forEach((s, i) => {
+      const a1 = i === slices.length - 1 ? -Math.PI / 2 + tau : a + spans[i];
+      const k = id + ":" + (s.k != null ? s.k : i);
+      const col = s.col || PCOLS[i % PCOLS.length], on = U.clbl === k || othOpen(id, s.k);
+      const dim = (U.clbl && String(U.clbl).startsWith(id + ":") || U.oth && String(U.oth).startsWith(id + ":")) && !on;
+      const canExp = !opt.noExpand && s.kids && s.kids.length;
+      paths += `<path data-a="clbl" data-k="${esc(k)}" data-val="${s.val}" data-slice="${esc(s.k != null ? s.k : i)}"${canExp ? ' data-expand="1"' : ""} fill="${col}" stroke="var(--bg)" stroke-width="${swStroke}" d="${ring(a, a1)}"${dim ? ' opacity=".55"' : ""}"/>`;
+      a = a1;
+    });
+    const sel = slices.find((s, i) => U.clbl === id + ":" + (s.k != null ? s.k : i)) || slices.find((s) => s.k != null && othOpen(id, s.k));
+    const hole = sel ? `<b>${esc(sel.label)}</b><span>${sh(sel.val)}</span><span>${(100 * sel.val / tot).toFixed(1)}%</span>` : `<b>Value</b><span>${sh(tot)}</span>`;
+    const ofLab = opt.ofParent || "Others";
+    const leg = slices.map((s, i) => {
+      const k = id + ":" + (s.k != null ? s.k : i), col = s.col || PCOLS[i % PCOLS.length];
+      const canExp = !opt.noExpand && s.kids && s.kids.length;
+      const p1 = (100 * s.val / tot).toFixed(1) + "%";
+      const pcts = opt.ofTotal ? `<span class="pie-pcts">${p1} of ${esc(ofLab)}<span class="pct2">${(100 * s.val / opt.ofTotal).toFixed(1)}% of total</span></span>` : ` <span class="pie-pcts">${p1}</span>`;
+      return `<span data-a="clbl" data-k="${esc(k)}" data-slice="${esc(s.k != null ? s.k : i)}"${canExp ? ' data-expand="1"' : ""} class="${U.clbl === k || othOpen(id, s.k) ? "on" : ""}"><i style="background:${col}"></i><span class="pie-lab">${esc(s.label)} ${sh(s.val)}</span>${pcts}</span>`;
+    }).join("");
+    const many = slices.length > 8;
+    let html = `<div class="chart" data-chart="${esc(id)}" data-total="${tot}"><div class="donut"><svg viewBox="0 0 200 200" role="img">${paths}</svg><div class="donut-c">${hole}</div></div><div class="legend pie-leg${many ? " pie-leg-full" : ""}">${leg}</div></div>`;
+    if (!opt.noExpand) {
+      const exp = slices.find((s) => s.kids && s.kids.length && othOpen(id, s.k));
+      if (exp) {
+        const subId = id + "-" + exp.k;
+        const sub = packExpand(exp.kids, tot, exp.k);
+        const title = exp.k === "oth" ? "Inside Others" : "Inside " + exp.label;
+        const parentKey = id + ":" + exp.k;
+        html += `<div class="oth-box" data-sub="${esc(subId)}"><div class="oth-hd"><span>${esc(title)} \xB7 ${sh(exp.val)}</span><button type="button" class="othx" data-a="othx" data-k="${esc(parentKey)}" data-parent="${esc(opt.parentKey || "")}" aria-label="Close">\u2715</button></div>${pieSlices(subId, sub, { ofTotal: opt.ofTotal || tot, ofParent: exp.k === "oth" ? "Others" : exp.label, parentKey, noExpand: exp.k === "oth" || !!opt.noExpand })}</div>`;
+      }
+    }
+    return html;
+  }
+  function ppBars(id, rows) {
+    const list = (rows || []).filter((r) => r && isFinite(r.pp)).sort((a, b) => b.pp - a.pp);
+    if (!list.length) return "";
+    const mx = Math.max(8, ...list.map((r) => Math.abs(r.pp))) || 1;
+    const body = list.map((r, i) => {
+      const k = id + ":" + (r.k != null ? r.k : i), w = Math.min(50, 50 * Math.abs(r.pp) / mx);
+      const col = r.pp < -4e-3 ? "var(--loss)" : r.pp > 4e-3 ? "var(--gain)" : "var(--tx3)";
+      const neg = r.pp < 0 ? `<i style="width:${w}%;background:${col}"></i>` : "", pos = r.pp >= 0 ? `<i style="width:${w}%;background:${col}"></i>` : "";
+      return `<div class="pprow${U.clbl === k ? " on" : ""}" data-a="clbl" data-k="${esc(k)}"><span class="ppn">${esc(r.label)}</span><span class="pptrk"><i class="ppzero"></i><span class="ppneg">${neg}</span><span class="pppos">${pos}</span></span><span class="ppv ${tc(r.pp)}">${pc(r.pp)}</span></div>`;
+    }).join("");
+    const sel = list.find((r, i) => U.clbl === id + ":" + (r.k != null ? r.k : i));
+    const lab = sel ? `<div class="chart-lbl"><b>${esc(sel.label)}</b><span>${pc(sel.pp)}${sel.val != null ? " \xB7 " + sh(sel.val) : ""}</span></div>` : "";
+    return `<h2>Unrealised P&amp;L %</h2><div class="chart" data-chart="${esc(id)}">${lab}<div class="pplist">${body}</div></div>`;
+  }
+  function ivBars(id, rows) {
+    const list = (rows || []).filter((r) => r.inv || 0 || (r.val || 0));
+    if (!list.length) return "";
+    const mx = Math.max(...list.map((r) => Math.max(r.inv || 0, r.val || 0))) || 1;
+    const body = list.map((r, i) => {
+      const k = id + ":" + (r.k != null ? r.k : i);
+      return `<div class="ivrow${U.clbl === k ? " on" : ""}" data-a="clbl" data-k="${esc(k)}"><div class="ivn">${esc(r.label)}</div><div class="ivb"><span class="ivtrk"><i class="invi" style="width:${(100 * (r.inv || 0) / mx).toFixed(2)}%"></i></span><span>Inv ${sh(r.inv || 0)}</span></div><div class="ivb"><span class="ivtrk"><i class="vali" style="width:${(100 * (r.val || 0) / mx).toFixed(2)}%"></i></span><span>Val ${sh(r.val || 0)}</span></div></div>`;
+    }).join("");
+    const sel = list.find((r, i) => U.clbl === id + ":" + (r.k != null ? r.k : i));
+    const lab = sel ? `<div class="chart-lbl"><b>${esc(sel.label)}</b><span>Invested ${sh(sel.inv || 0)} \xB7 Value ${sh(sel.val || 0)} \xB7 ${pc(sel.inv ? (sel.val - sel.inv) / sel.inv * 100 : 0)}</span></div>` : "";
+    return `<h2>Invested vs value</h2><div class="chart" data-chart="${esc(id)}">${lab}<div class="ivlist">${body}</div></div>`;
+  }
+  function rplChart(rows) {
+    if (!(rows || []).length) return "";
+    const fys = {};
+    rows.forEach((r) => {
+      if (!r.date) return;
+      const f = E.fyOf(r.date);
+      (fys[f.label] = fys[f.label] || []).push(r);
+    });
+    const fyKeys = Object.keys(fys).sort();
+    let groups;
+    if (fyKeys.length >= 2) groups = fyKeys.map((k) => ({ k, label: k, gain: fys[k].reduce((s, r) => s + r.gain, 0), n: fys[k].length }));
+    else {
+      const mo = {};
+      rows.forEach((r) => {
+        const k = (r.date || "").slice(0, 7);
+        if (!k) return;
+        (mo[k] = mo[k] || []).push(r);
+      });
+      groups = Object.keys(mo).sort().map((k) => {
+        const [y, m] = k.split("-");
+        return { k, label: MON[+m - 1] + " " + y.slice(2), gain: mo[k].reduce((s, r) => s + r.gain, 0), n: mo[k].length };
+      });
+    }
+    if (!groups.length) return "";
+    const tot = rows.reduce((s, r) => s + r.gain, 0);
+    const maxP = Math.max(0, ...groups.map((g) => g.gain)), maxN = Math.max(0, ...groups.map((g) => -g.gain));
+    const ymax = maxP || 0, ymin = maxN ? -maxN : 0, range = ymax - ymin || 1;
+    const W = 360, H = 236, L = 46, R = 8, T = 26, B = 44, pw = W - L - R, ph = H - T - B;
+    const yOf = (v) => T + ph * ((ymax - v) / range), y0 = yOf(0);
+    const exp = Math.pow(10, Math.floor(Math.log10(range / 3) || 0)), unit = range / 3 / exp;
+    const step = (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10) * exp;
+    let grid = "";
+    const ticks = [];
+    let tv = Math.ceil((ymin - step * 1e-3) / step) * step;
+    for (let i = 0; i < 10 && tv <= ymax + step * 1e-3; i++, tv = Math.round((tv + step) * 1e8) / 1e8) ticks.push(tv);
+    if (!ticks.some((v) => Math.abs(v) < step * 0.01)) ticks.push(0);
+    ticks.sort((a, b) => a - b).forEach((v) => {
+      const y = yOf(v), isZ = Math.abs(v) < 1e-9;
+      if (y < T - 2 || y > T + ph + 2) return;
+      grid += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(2)}" y2="${y.toFixed(2)}" stroke="${isZ ? "rgba(230,232,238,.5)" : "rgba(230,232,238,.12)"}" stroke-width="${isZ ? 1.25 : 1}" data-zero="${isZ ? 1 : 0}"/>`;
+      grid += `<text x="${L - 5}" y="${(y + 3).toFixed(2)}" text-anchor="end" fill="${isZ ? "#c8cdd6" : "#9aa3b2"}" font-size="9">${isZ ? "0" : esc(shk(v))}</text>`;
+    });
+    const n = groups.length, slot = pw / n, bw = Math.min(40, Math.max(18, slot * 0.6)), minH = 8;
+    let bars = "";
+    groups.forEach((g, i) => {
+      const cx = L + slot * (i + 0.5), x = cx - bw / 2, up = g.gain >= -4e-3;
+      const raw = Math.abs(yOf(g.gain) - y0), h = Math.max(minH, raw);
+      const y = up ? y0 - h : y0;
+      const col = g.gain < -4e-3 ? "#ff6b6b" : g.gain > 4e-3 ? "#2fbf71" : "#6b7383";
+      const k = "rpl:" + g.k, on = U.clbl === k;
+      const ly = up ? y - 4 : Math.min(y + h + 11, T + ph + 14);
+      bars += `<g data-a="clbl" data-k="${esc(k)}" data-gain="${g.gain}" data-side="${up ? "up" : "down"}" data-month="${esc(g.label)}" class="rbar${on ? " on" : ""}"><rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${bw.toFixed(2)}" height="${h.toFixed(2)}" rx="3" fill="${col}"${on ? ' stroke="#5b8def" stroke-width="1.5"' : ""}/><text x="${cx.toFixed(2)}" y="${ly.toFixed(2)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="${col}">${esc(shk(g.gain))}</text><text x="${cx.toFixed(2)}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#9aa3b2">${esc(g.label)}</text></g>`;
+    });
+    const sel = groups.find((g) => U.clbl === "rpl:" + g.k);
+    const lab = sel ? `<div class="chart-lbl"><b>${esc(sel.label)}</b><span>${ssh(sel.gain)} \xB7 ${sel.n} lots${tot ? " \xB7 " + (100 * sel.gain / tot).toFixed(1) + "%" : ""}</span></div>` : `<div class="chart-lbl muted">Tap a bar</div>`;
+    return `<h2>Realised P&amp;L</h2><div class="chart" data-chart="rpl" data-total="${tot}">${lab}<svg viewBox="0 0 ${W} ${H}" role="img" class="rpl-svg">${grid}${bars}</svg></div>`;
+  }
+  function sumC(C, ks) {
+    return (C || []).filter((c) => ks.includes(c.k)).reduce((s, c) => s + (c.val || 0), 0);
+  }
+  function sumCinv(C, ks) {
+    return (C || []).filter((c) => ks.includes(c.k)).reduce((s, c) => s + (c.inv || 0), 0);
+  }
+  function marketSlices(D) {
+    return [
+      { k: "in", label: "Indian stocks", val: sumC(D.C, ["in", "gold"]), col: "#2F6FED", kids: holdingKids("in", D.accs) },
+      { k: "mf", label: "Indian funds", val: sumC(D.C, ["mf"]), col: "#7B4FD6" },
+      { k: "us", label: "US stocks", val: sumC(D.C, ["us"]), col: "#E0479E", kids: holdingKids("us", D.accs) },
+      { k: "debt", label: "Debt", val: sumC(D.C, ["fd"]), col: "#F2A900" },
+      { k: "ret", label: "Retirement", val: sumC(D.C, ["pf", "nps"]), col: "#0E7C66" }
+    ].filter((x) => x.val > 0);
+  }
+  function marketIv(D) {
+    return [
+      { k: "in", label: "Indian stocks", inv: sumCinv(D.C, ["in", "gold"]), val: sumC(D.C, ["in", "gold"]) },
+      { k: "mf", label: "Indian funds", inv: sumCinv(D.C, ["mf"]), val: sumC(D.C, ["mf"]) },
+      { k: "us", label: "US stocks", inv: sumCinv(D.C, ["us"]), val: sumC(D.C, ["us"]) },
+      { k: "debt", label: "Debt", inv: sumCinv(D.C, ["fd"]), val: sumC(D.C, ["fd"]) },
+      { k: "ret", label: "Retirement", inv: sumCinv(D.C, ["pf", "nps"]), val: sumC(D.C, ["pf", "nps"]) }
+    ];
+  }
+  function homeAlloc(D) {
+    const mkt = D.mkt, cat = D.cat, accs = D.accs;
+    if (!mkt || mkt === "all") return marketSlices(D);
+    if (mkt === "in" && cat === "in" && accs.length === 1) return packSlices(E.stockView(M, accs).map((r) => ({ k: r.name, label: r.name, val: r.val })));
+    if (mkt === "in" && cat === "in") return packSlices(accs.map((a) => {
+      const v = E.stockView(M, [a]);
+      return { k: a, label: a, val: v.reduce((s, r) => s + r.val, 0) };
+    }));
+    if (mkt === "in" && cat === "mf") return packSlices(Object.values(M.mfH).map((f) => ({ k: String(f.code), label: f.short, val: f.val })));
+    if (mkt === "in" && !cat) return [{ k: "in", label: "Stocks", val: sumC(D.C, ["in", "gold"]), col: "#2F6FED", kids: holdingKids("in", accs) }, { k: "mf", label: "Funds", val: sumC(D.C, ["mf"]), col: "#7B4FD6" }].filter((x) => x.val > 0);
+    if (mkt === "us") return packSlices(Object.values(M.usH).filter((u) => u.ok).map((u) => ({ k: u.tk, label: u.short, val: u.val * M.fx })));
+    if (mkt === "debt") return packSlices(M.fds.map((x) => ({ k: x.lbl, label: x.lbl, val: x.val })));
+    if (mkt === "ret") {
+      const n = M.ret.nps, nv = n.units.e * n.nav.e + n.units.c * n.nav.c + n.units.g * n.nav.g;
+      return [{ k: "pf", label: "PF", val: M.ret.pf, col: "#0E7C66" }, { k: "nps", label: "NPS", val: nv, col: "#5B4B8A" }].filter((x) => x.val > 0);
+    }
+    return [];
+  }
+  function vDash() {
+    const D = dash(), T = D.T, H = (s) => D.head ? D.head + " " + s : s.charAt(0).toUpperCase() + s.slice(1);
+    let h = filterTree();
+    if (U.mkt === "in" && U.cat === "in" && !ACC().some((x) => U.on[x])) return h + '<div class="empty">Pick at least one account to see holdings.</div>';
+    const clsRows = (k) => D.C.map((c) => [`<span class="legend"><span><i style="background:${c.col}"></i>${esc(c.label)}</span></span>`, k === "inv" ? sh(c.inv) : k === "val" ? sh(c.val) : k === "pnl" ? plc(c.pnl, c.pp) : c.dayBase ? plc(c.day, c.day / c.dayBase * 100) : "\u2014", T[k === "day" ? "val" : k] ? (100 * (k === "pnl" ? c.pnl : k === "day" ? c.val : c[k]) / T[k === "day" ? "val" : k]).toFixed(1) + "%" : ""]);
+    h += `<div class="grid">${tile("k:inv", H("invested"), sh(T.inv), rs(T.inv))}${tile("k:val", H("value"), sh(T.val), rs(T.val))}${tile("k:pnl", H("P&L"), ssh(T.pnl), pc(T.pp), tc(T.pnl))}${tile("k:day", "Day's change", ssh(T.day), pc(T.dp), tc(T.day))}</div>`;
+    ["inv", "val", "pnl", "day"].forEach((k) => {
+      h += panel("k:" + k, tbl(["", k === "inv" ? "Invested" : k === "val" ? "Value" : k === "pnl" ? "P&L" : "Day's change", "%"], clsRows(k)));
+    });
+    const alloc = homeAlloc(D);
+    if (alloc.length) h += `<h2>Allocation</h2>` + pieSlices("home-alloc", alloc);
+    D.C.forEach((c) => {
+      h += panel("c:" + c.k, `<div class="kv"><div>Invested</div><div>${rs(c.inv)}</div><div>Value</div><div>${rs(c.val)}</div><div>P&L</div><div>${plc(c.pnl, c.pp)}</div>${c.dayBase ? `<div>Day</div><div>${plc(c.day, c.day / c.dayBase * 100)}</div>` : ""}</div><div class="btns"><button class="btn s sm" data-a="goh" data-k="${c.k}">Holdings</button></div>`);
+    });
+    if (D.showIn) {
+      const caps = ["Large", "Mid", "Small"], col = { Large: "#2F6FED", Mid: "#16A6A0", Small: "#F28C28", "Gold ETF": "#C9A227", "Delisted / zero value": "#9AA3AF", Unclassified: "#8A94A6" };
+      const grp = {};
+      D.sv.forEach((r) => {
+        const k = r.cap || "Unclassified";
+        grp[k] = grp[k] || { val: 0, inv: 0, n: 0, rows: [] };
+        grp[k].val += r.val;
+        grp[k].inv += r.inv;
+        grp[k].n++;
+        grp[k].rows.push(r);
+      });
+      const base = caps.reduce((s, k) => s + (grp[k] ? grp[k].val : 0), 0) || 1;
+      h += `<h2>Market-cap mix \xB7 ${esc(D.accs.length === ACC().length ? "All accounts" : D.accs.join(" + "))}</h2><div class="bar">${caps.filter((k) => grp[k]).map((k) => `<div data-a="panel" data-k="m:${k}" style="width:${(100 * grp[k].val / base).toFixed(2)}%;background:${col[k]}"></div>`).join("")}</div>`;
+      h += `<div class="grid3">${caps.map((k) => tile("m:" + k, k + " cap", grp[k] ? (100 * grp[k].val / base).toFixed(1) + "%" : "0%", grp[k] ? sh(grp[k].val) + " \xB7 " + grp[k].n : "\u2014")).join("")}</div>`;
+      const extra = Object.keys(grp).filter((k) => !caps.includes(k));
+      if (extra.length) h += `<div class="chips">${extra.map((k) => `<span class="chip${U.panel === "m:" + k ? " on" : ""}" data-a="panel" data-k="m:${k}">${esc(k)} ${sh(grp[k].val)}</span>`).join("")}</div>`;
+      Object.keys(grp).forEach((k) => {
+        const g = grp[k];
+        h += panel("m:" + k, tbl(["Holding", "Value", "% of " + (caps.includes(k) ? "L+M+S" : "stocks"), "P&L"], [...g.rows].sort((a, b) => b.val - a.val).map((r) => [esc(r.name), sh(r.val), (100 * r.val / (caps.includes(k) ? base : D.sv.reduce((s, x) => s + x.val, 0) || 1)).toFixed(1) + "%", plc(r.pnl, r.pp)])));
+      });
+      h += `<h2>Accounts</h2><div class="grid">${D.accs.map((a) => {
+        const v = E.stockView(M, [a]);
+        const inv = v.reduce((s, r) => s + r.inv, 0), val = v.reduce((s, r) => s + r.val, 0);
+        return tile("a:" + a, a + " \xB7 " + v.length, sh(val), `<span class="${tc(val - inv)}">${ssh(val - inv)} \xB7 ${pc(inv ? (val - inv) / inv * 100 : 0)}</span>`);
+      }).join("")}</div>`;
+      D.accs.forEach((a) => {
+        if (U.panel !== "a:" + a) return;
+        const v = E.stockView(M, [a]).sort((x, y) => y.val - x.val);
+        const ls = v.flatMap((r) => r.lots);
+        const ltq = ls.filter((l) => !l.date || E.daysBetween(l.date, M.today) > 365).reduce((s, l) => s + l.cost, 0), tq = ls.reduce((s, l) => s + l.cost, 0);
+        h += panel("a:" + a, `<div class="kv"><div>Lots</div><div>${ls.length}</div><div>Long-term (cost)</div><div>${tq ? (100 * ltq / tq).toFixed(1) : 0}%</div></div>` + tbl(["Holding", "Qty", "Avg", "Price", "Value", "P&L", "Lots", "Oldest"], v.map((r) => [esc(r.name), q(r.qty), num(r.avg, 2), num(r.price, 2), sh(r.val), plc(r.pnl, r.pp), r.lots.length, fd(r.lots.map((l) => l.date).filter(Boolean).sort()[0])])));
+      });
+      const mv = D.sv.filter((r) => r.dayBase).map((r) => ({ n: r.name, c: r.day, p: r.day / r.dayBase * 100 })).sort((a, b) => b.c - a.c);
+      if (mv.length) {
+        h += `<h2>Today's movers</h2><div class="grid">${tile("mv:up", "Up / down", mv.filter((x) => x.c > 0).length + " / " + mv.filter((x) => x.c < 0).length, "")}${tile("mv:g", "Top gainer", esc(mv[0].n), plc(mv[0].c, mv[0].p))}${tile("mv:l", "Top loser", esc(mv[mv.length - 1].n), plc(mv[mv.length - 1].c, mv[mv.length - 1].p))}${tile("mv:all", "Stocks day", ssh(mv.reduce((s, x) => s + x.c, 0)), "", tc(mv.reduce((s, x) => s + x.c, 0)))}</div>`;
+        const mrow = (l) => tbl(["Holding", "\u20B9", "%"], l.map((x) => [esc(x.n), `<span class="${tc(x.c)}">${srs(x.c)}</span>`, `<span class="${tc(x.p)}">${pc(x.p)}</span>`]));
+        h += panel("mv:up", mrow(mv)) + panel("mv:all", mrow(mv)) + panel("mv:g", mrow(mv.slice(0, 8))) + panel("mv:l", mrow(mv.slice(-8).reverse()));
+      }
+    }
+    if (D.showMf && M.pending.length) h += `<h2>Pending NAV</h2>${M.pending.map((p) => `<div class="row" data-a="editTx" data-k="${esc(p.id)}"><div class="a"><span class="n">${esc(p.short)}</span><span>${rs(p.amount)}</span></div><div class="m"><span>${fd(p.date)}</span><span>buy</span></div></div>`).join("")}`;
+    h += `<div class="sub" style="margin-top:14px">Stocks: ${esc(pxAge("in"))} \xB7 Funds: ${esc(pxAge("mf"))} \xB7 US: ${esc(pxAge("us"))}</div>`;
+    return h;
+  }
+  function pxAge(k) {
+    const r = rfOf(k);
+    if (k === "in") return r.asof ? fmtIST(r.asof) + " IST" : S.base.asOf.in.replace(/^Day's (change|gain), /, "");
+    if (k === "mf") return r.asof ? "NAV " + fmtDay(r.asof) : "NAV " + S.base.asOf.mf;
+    return r.asof ? fmtDay(r.asof) + (r.st ? " " + r.st : "") : S.base.asOf.us;
+  }
+  function lotTbl(rows, unit) {
+    return tbl(["Account", "Date", unit, "Cost", "Held", "Term"], rows.map((l) => {
+      const d = l.date ? E.daysBetween(l.date, M.today) : -1;
+      return [esc(l.acc || "\u2014"), fd(l.date), q(l.qty != null ? l.qty : l.units), num(l.cost, 0), ageTxt(d), d < 0 || d > (unit === "Units" && l._oth ? 730 : unit === "Qty $" ? 730 : 365) ? "LT" : "ST"];
+    }));
+  }
+  function priceForm(kind, key, cur) {
+    return `<form class="two" data-form="px" data-kind="${kind}" data-key="${esc(key)}" style="margin-top:8px"><input name="p" type="number" step="any" inputmode="decimal" placeholder="${esc(cur)}"><button class="btn s sm">Set price</button></form>`;
+  }
+  const HSORT_LS = "portfolio-keeper-holdsort";
+  const HSORTS = { val: "Latest value", inv: "Invested value", pnl: "P&L \u20B9", pp: "P&L %", day: "Day \u20B9", dp: "Day %", mat: "Maturity date", name: "Name" };
+  const HSORT_MKT = ["val", "inv", "pnl", "pp", "day", "dp", "name"];
+  const HSORT_FD = ["val", "inv", "pnl", "pp", "mat", "name"];
+  let hView = "mkt";
+  const hFields = (v) => v === "fd" ? HSORT_FD : HSORT_MKT;
+  const hEff = (v) => hFields(v).includes(U.hSort) ? { k: U.hSort, d: U.hDir } : { k: "val", d: "desc" };
+  const hDefDir = (k) => k === "name" || k === "mat" ? "asc" : "desc";
+  function hSortLoad() {
+    try {
+      const v = JSON.parse(window.localStorage && localStorage.getItem(HSORT_LS) || "null");
+      if (v && (HSORTS[v.k] || v.k === "qty")) {
+        U.hSort = v.k;
+        U.hDir = v.d === "asc" || v.d === "desc" ? v.d : hDefDir(v.k);
+      }
+    } catch (_) {
+    }
+  }
+  function hSortSave() {
+    try {
+      if (window.localStorage) localStorage.setItem(HSORT_LS, JSON.stringify({ k: U.hSort, d: U.hDir }));
+    } catch (_) {
+    }
+  }
+  const hArrow = (d) => d === "asc" ? "\u2191" : "\u2193";
+  function holdSortSel(view) {
+    view = view || hView;
+    const e = hEff(view);
+    const chips = hFields(view).map((k) => [k, view === "fd" && k === "inv" ? "Invested" : HSORTS[k]]).map(([k, l]) => `<span class="chip${e.k === k ? " on" : ""}" data-a="hsort" data-k="${k}" role="button" aria-pressed="${e.k === k}">${l}${e.k === k ? ' <b class="sar">' + hArrow(e.d) + "</b>" : ""}</span>`).join("");
+    const dl = e.d === "asc" ? "Ascending" : "Descending";
+    return `<div class="hsort" data-view="${view}"><div class="hsl">Sort by</div><div class="chips">${chips}<span class="chip dir" data-a="hsortdir" role="button" aria-label="Sort direction: ${dl}. Tap to switch.">${hArrow(e.d)} ${e.d === "asc" ? "Asc" : "Desc"}</span></div></div>`;
+  }
+  function hName(r) {
+    return String(r.name || r.short || r.tk || r.lbl || "");
+  }
+  function hVal(r, k) {
+    if ((k === "day" || k === "dp") && !hHasDay(r)) return null;
+    if (k === "inv") return r.inv != null ? r.inv : r.cost;
+    if (k === "dp") return r.dayBase ? (r.day || 0) / r.dayBase * 100 : null;
+    if (k === "pnl" && r.pnl == null && r.val != null && r.cost != null) return r.val - r.cost;
+    if (k === "pp" && r.pp == null && r.cost) return (r.val - r.cost) / r.cost * 100;
+    return r[k];
+  }
+  function hHasDay(r) {
+    if (r.lbl != null && r.mat != null) return false;
+    if (r.dead) return false;
+    if (r.code != null && r.nav != null) return r.prev > 0 && !!r.prevDate && r.dayBase > 0;
+    return r.prev != null && r.prev > 0 && r.dayBase > 0;
+  }
+  function holdSrt(a, view) {
+    const e = hEff(view || hView);
+    const k = e.k, sgn = e.d === "asc" ? 1 : -1;
+    const nm = (x, y) => hName(x).localeCompare(hName(y));
+    return [...a].sort((x, y) => {
+      if (k === "name") return sgn * nm(x, y) || 0;
+      if (k === "mat") {
+        const mx2 = !x.mat, my2 = !y.mat;
+        if (mx2 || my2) return mx2 && my2 ? nm(x, y) : mx2 ? 1 : -1;
+        return sgn * (x.mat < y.mat ? -1 : x.mat > y.mat ? 1 : 0) || nm(x, y);
+      }
+      const vx = hVal(x, k), vy = hVal(y, k);
+      const mx = vx == null || !isFinite(vx), my = vy == null || !isFinite(vy);
+      if (mx || my) return mx && my ? nm(x, y) : mx ? 1 : -1;
+      return sgn * (vx - vy) || nm(x, y);
+    });
+  }
+  function holdTiles(tI, tV, day, sub, extra) {
+    return `<div class="grid">${tile("h:inv", "Invested", sh(tI), sub)}${tile("h:val", "Value", sh(tV), "")}${tile("h:pnl", "P&L", ssh(tV - tI), pc(tI ? (tV - tI) / tI * 100 : 0), tc(tV - tI))}${tile("h:day", "Day", ssh(day), extra || "", tc(day))}</div>`;
+  }
+  function holdCharts(kind, alloc, iv, pp) {
+    let o = "";
+    if (alloc && alloc.length) o += "<h2>Allocation</h2>" + pieSlices("hold-alloc-" + kind, alloc);
+    if (iv && iv.length) o += ivBars("hold-iv-" + kind, iv);
+    if (pp && pp.length) o += ppBars("hold-pp-" + kind, pp);
+    return o;
+  }
+  function dayLine(day, base, fmt, left) {
+    const has = base > 0 && day != null && isFinite(day);
+    const v = has ? `<span class="dayc ${tc(day)}">Day ${day > 0 ? "+" : day < 0 ? "\u2212" : ""}${fmt(Math.abs(day))} (${day > 0 ? "+" : day < 0 ? "\u2212" : ""}${Math.abs(day / base * 100).toFixed(2)}%)</span>` : `<span class="dayc na">Day \u2013</span>`;
+    return `<div class="m dayrow"><span>${left || ""}</span>${v}</div>`;
+  }
+  const invTxt = (v, f) => v != null && isFinite(v) ? `<span class="invl">Invested ${f(v)}</span>` : "";
+  function listIn(rows) {
+    let h = "";
+    rows.forEach((r) => {
+      const id = "hi:" + r.name, dp = r.dayBase ? r.day / r.dayBase * 100 : 0;
+      h += `<div class="row" data-a="panel" data-k="${esc(id)}"><div class="a"><span class="n">${esc(r.name)}${r.dead ? '<span class="tag">\u20B90</span>' : ""}</span><span class="vr">${sh(r.val)}${invTxt(r.inv, sh)}</span></div><div class="m"><span>${q(r.qty)} \xB7 \u20B9${num(r.price, 2)} vs \u20B9${num(r.avg, 2)}</span><span>${plc(r.pnl, r.pp)}</span></div>${dayLine(r.prev != null && !r.dead ? r.day : null, r.prev != null && !r.dead ? r.dayBase : 0, (v) => rs(v, 0), `${esc(r.cap)} \xB7 ${r.w.toFixed(1)}%`)}</div>`;
+      if (U.panel === id) {
+        const accs = Object.entries(r.lots.reduce((o, l) => {
+          o[l.acc] = (o[l.acc] || 0) + l.qty;
+          return o;
+        }, {}));
+        h += panel(id, `<div class="kv"><div>Symbol</div><div>${esc(r.sym || "\u2014")}</div><div>Sector</div><div>${esc(r.sector)}</div><div>Accounts</div><div>${accs.map(([a, x]) => esc(a) + " " + q(x)).join(" \xB7 ")}</div><div>Price</div><div>\u20B9${num(r.price, 2)}${r.prev ? " \xB7 prev \u20B9" + num(r.prev, 2) : ""}</div></div>` + lotTbl([...r.lots].sort((a, b) => (a.date || "") < (b.date || "") ? -1 : 1), "Qty") + priceForm("in", r.name, r.price) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="in|buy|${esc(r.name)}">Buy</button><button class="btn s sm" data-a="pre" data-k="in|sell|${esc(r.name)}">Sell</button></div>`);
+      }
+    });
+    return h;
+  }
+  function listMf(rows) {
+    let h = "";
+    rows.forEach((f) => {
+      const id = "hm:" + f.code;
+      h += `<div class="row" data-a="panel" data-k="${id}"><div class="a"><span class="n">${esc(f.short)}</span><span class="vr">${sh(f.val)}${invTxt(f.cost, sh)}</span></div><div class="m"><span>${esc(f.cat)} \xB7 NAV ${num(f.nav, 4)} (${esc(f.navDate)})</span><span>${plc(f.pnl, f.pp)}</span></div>${dayLine(f.prev > 0 && f.prevDate ? f.day : null, f.prev > 0 && f.prevDate ? f.dayBase : 0, (v) => rs(v, 0), `${+f.units.toFixed(3)} units`)}</div>`;
+      if (U.panel === id) {
+        const oth = E.isOthMf(f.cat);
+        h += panel(id, `<div class="kv"><div>Units</div><div>${+f.units.toFixed(3)}</div><div>Avg NAV</div><div>${num(f.cost / f.units, 4)}</div><div>Invested</div><div>${rs(f.cost, 2)}</div><div>AMFI code</div><div>${f.code}</div>${f.prev ? `<div>Prev NAV</div><div>${num(f.prev, 4)} (${esc(f.prevDate)})</div>` : ""}</div>` + tbl(["Date", "Units", "Cost", "Held", "Term"], [...f.lots].sort((a, b) => a.date < b.date ? -1 : 1).map((l) => {
+          const d = E.daysBetween(l.date, M.today);
+          return [fd(l.date), +l.units.toFixed(3), num(l.cost, 0), ageTxt(d), E.isDebt(f.cat) ? "ST" : d > (oth ? 730 : 365) ? "LT" : "ST"];
+        })) + priceForm("mf", f.code, f.nav) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="mf|buy|${f.code}">Buy</button><button class="btn s sm" data-a="pre" data-k="mf|sell|${f.code}">Sell</button></div>`);
+      }
+    });
+    return h;
+  }
+  function listUs(rows) {
+    let h = "";
+    rows.forEach((u) => {
+      const id = "hu:" + u.tk;
+      h += `<div class="row" data-a="panel" data-k="${id}"><div class="a"><span class="n">${esc(u.short)} <span class="tag">${esc(u.tk)}</span></span><span class="vr">${usd(u.val, 0)}${invTxt(u.cost, (v) => usd(v, 0))}</span></div><div class="m"><span>${q(u.qty)} \xB7 ${usd(u.price)} vs ${usd(u.cost / u.qty)}</span><span class="${tc(u.pnl)}">${u.pnl >= 0 ? "+" : ""}${usd(u.pnl, 0)} (${pc(u.pp)})</span></div>${dayLine(u.prev > 0 && u.ok ? u.day : null, u.prev > 0 && u.ok ? u.dayBase : 0, (v) => usd(v, 2), u.prev > 0 ? `prev ${usd(u.prev)}` : "")}</div>`;
+      if (U.panel === id) h += panel(id, tbl(["Date", "Qty", "Cost $", "FX", "Held"], [...u.lots].sort((a, b) => a.date < b.date ? -1 : 1).map((l) => [fd(l.date), q(l.qty), num(l.cost, 2), l.fx ? (+l.fx).toFixed(2) : "\u2014", ageTxt(E.daysBetween(l.date, M.today))])) + priceForm("us", u.tk, u.price) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="us|buy|${esc(u.tk)}">Buy</button><button class="btn s sm" data-a="pre" data-k="us|sell|${esc(u.tk)}">Sell</button></div>`);
+    });
+    return h;
+  }
+  function listFd() {
+    let h = "";
+    holdSrt(M.fds.map((x) => ({ ...x, name: x.lbl, inv: x.cost, pnl: x.val - x.cost, pp: x.cost ? (x.val - x.cost) / x.cost * 100 : 0 }))).forEach((x) => {
+      const id = "hf:" + x.lbl;
+      h += `<div class="row" data-a="panel" data-k="${esc(id)}"><div class="a"><span class="n">${esc(x.lbl)} <span class="tag">${esc(x.grp)}</span></span><span class="vr">${sh(x.val)}${invTxt(x.cost, sh)}</span></div><div class="m"><span>${x.rate}% \xB7 matures ${fd(x.mat)}</span><span>At maturity ${sh(x.matAmt)}</span></div><div class="m"><span>P&L</span><span>${plc(x.val - x.cost, x.cost ? (x.val - x.cost) / x.cost * 100 : 0)}</span></div></div>`;
+      h += panel(id, `<div class="kv"><div>Type</div><div>${esc(x.grp)}</div><div>Rate</div><div>${x.rate}% ${esc(x.pay || "")}</div><div>Start</div><div>${fd(x.start)}</div><div>Maturity</div><div>${fd(x.mat)}</div><div>Principal</div><div>${rs(x.cost)}</div>${x.top ? `<div>Top-up</div><div>${rs(x.top)}</div>` : ""}<div>Value</div><div>${rs(x.val)}</div><div>At maturity</div><div>${rs(x.matAmt)}</div></div>`);
+    });
+    return h;
+  }
+  function listRet() {
+    const R = M.ret, n = R.nps, e = n.units.e * n.nav.e, cc = n.units.c * n.nav.c, g = n.units.g * n.nav.g, nv = e + cc + g;
+    let h = `<div class="grid">${tile("h:pf", "PF", sh(R.pf), "as of " + fd(S.base.asOf.ret))}${tile("h:nps", "NPS", sh(nv), (n.cost != null ? `<span class="invl">Invested ${sh(n.cost)}</span>` : "") + plc(nv - n.cost, (nv - n.cost) / n.cost * 100), tc(nv - n.cost))}</div>`;
+    h += panel("h:pf", `<div class="kv"><div>Balance</div><div>${rs(R.pf)}</div></div>`) + panel("h:nps", tbl(["Scheme", "Units", "NAV", "Value"], [["E", (+n.units.e).toFixed(3), n.nav.e, sh(e)], ["C", (+n.units.c).toFixed(3), n.nav.c, sh(cc)], ["G", (+n.units.g).toFixed(3), n.nav.g, sh(g)]], ["Total", "", "", sh(nv)]) + `<div class="kv" style="margin-top:6px"><div>Invested</div><div>${rs(n.cost, 2)}</div><div>XIRR</div><div>${n.xirr}%</div></div><form data-form="nps" class="grid3" style="margin-top:8px"><input name="e" type="number" step="any" placeholder="E ${n.nav.e}"><input name="c" type="number" step="any" placeholder="C ${n.nav.c}"><input name="g" type="number" step="any" placeholder="G ${n.nav.g}"><button class="btn s sm" style="grid-column:1/-1">Set NAVs</button></form>`);
+    return { h, nps: { inv: n.cost, val: nv, pp: n.cost ? (nv - n.cost) / n.cost * 100 : 0 }, pf: R.pf };
+  }
+  function mfRows() {
+    return holdSrt(Object.values(M.mfH).map((f) => ({ ...f, name: f.short, pp: f.cost ? f.pnl / f.cost * 100 : 0 })));
+  }
+  function usRows() {
+    return holdSrt(Object.values(M.usH).map((u) => ({ ...u, name: u.short, pp: u.cost ? u.pnl / u.cost * 100 : 0 })));
+  }
+  function vHold() {
+    let h = filterTree();
+    if (!U.mkt) return h + '<div class="empty">Pick a market above to see its holdings.</div>';
+    hView = "mkt";
+    if (U.mkt === "all") {
+      const D2 = dash({ mkt: "all", accs: ACC() }), T = D2.T;
+      const inRows = holdSrt(D2.sv), mf = mfRows(), us = usRows(), fds = M.fds;
+      const npsU = M.ret.nps, npsV = npsU.units.e * npsU.nav.e + npsU.units.c * npsU.nav.c + npsU.units.g * npsU.nav.g;
+      const pp = [
+        ...inRows.map((r) => ({ k: "in-" + r.name, label: r.name, pp: r.pp, val: r.val })),
+        ...mf.map((f) => ({ k: "mf-" + f.code, label: f.short, pp: f.pp, val: f.val })),
+        ...us.map((u) => ({ k: "us-" + u.tk, label: u.short, pp: u.pp, val: u.val * M.fx })),
+        ...fds.map((x) => ({ k: "fd-" + x.lbl, label: x.lbl, pp: x.cost ? (x.val - x.cost) / x.cost * 100 : 0, val: x.val })),
+        { k: "nps", label: "NPS", pp: npsU.cost ? (npsV - npsU.cost) / npsU.cost * 100 : 0, val: npsV }
+      ];
+      h += holdTiles(T.inv, T.val, T.day, "All markets", pc(T.dp));
+      h += holdCharts("all", marketSlices(D2), marketIv(D2), pp);
+      h += holdSortSel();
+      h += `<h2>Indian stocks</h2>` + holdTiles(inRows.reduce((s, r) => s + r.inv, 0), inRows.reduce((s, r) => s + r.val, 0), inRows.reduce((s, r) => s + r.day, 0), inRows.length + " holdings") + listIn(inRows);
+      const mI = mf.reduce((s, r) => s + r.cost, 0), mV = mf.reduce((s, r) => s + r.val, 0), mD = mf.reduce((s, r) => s + r.day, 0);
+      h += `<h2>Mutual funds</h2>` + holdTiles(mI, mV, mD, mf.length + " funds") + listMf(mf);
+      const uI = us.reduce((s, r) => s + r.cost, 0), uV = us.reduce((s, r) => s + r.val, 0), uD = us.reduce((s, r) => s + r.day, 0);
+      h += `<h2>US stocks</h2><div class="grid">${tile("h:usinv", "Invested", usd(uI, 0), sh(uI * M.fx))}${tile("h:usval", "Value", usd(uV, 0), sh(uV * M.fx))}${tile("h:uspnl", "P&L", (uV - uI >= 0 ? "+" : "") + usd(uV - uI, 0), pc(uI ? (uV - uI) / uI * 100 : 0), tc(uV - uI))}${tile("h:usday", "Day", (uD >= 0 ? "+" : "") + usd(uD, 0), ssh(uD * M.fx), tc(uD))}</div><div class="sub">USD/INR ${M.fx}</div>` + listUs(us);
+      const fI = fds.reduce((s, x) => s + x.cost, 0), fV = fds.reduce((s, x) => s + x.val, 0), fM = fds.reduce((s, x) => s + x.matAmt, 0);
+      h += `<h2>FD / PPF</h2><div class="grid">${tile("h:fdinv", "Invested", sh(fI), fds.length + " deposits")}${tile("h:fdval", "Value", sh(fV), "as of " + fd(S.base.asOf.fd))}${tile("h:fdpnl", "Accrued", ssh(fV - fI), pc(fI ? (fV - fI) / fI * 100 : 0), "g")}${tile("h:fdmat", "At maturity", sh(fM), "")}</div>` + listFd();
+      h += `<h2>Retirement</h2>` + listRet().h;
+      return h;
+    }
+    const D = dash();
+    if (U.mkt === "in" && U.cat === "in" && !D.accs.length) return h + '<div class="empty">Pick at least one account to see holdings.</div>';
+    const tab = U.mkt === "in" ? U.cat || "" : U.mkt === "us" ? "us" : U.mkt === "debt" ? "fd" : U.mkt === "ret" ? "ret" : "";
+    if (tab === "") {
+      const tI = D.T.inv, tV = D.T.val;
+      const alloc = [{ k: "in", label: "Stocks", val: sumC(D.C, ["in", "gold"]), col: "#2F6FED", kids: holdingKids("in", D.accs) }, { k: "mf", label: "Funds", val: sumC(D.C, ["mf"]), col: "#7B4FD6" }].filter((x) => x.val > 0);
+      const iv = [{ k: "in", label: "Stocks", inv: sumCinv(D.C, ["in", "gold"]), val: sumC(D.C, ["in", "gold"]) }, { k: "mf", label: "Funds", inv: sumCinv(D.C, ["mf"]), val: sumC(D.C, ["mf"]) }];
+      const pp = [...D.sv.map((r) => ({ k: r.name, label: r.name, pp: r.pp, val: r.val })), ...mfRows().map((f) => ({ k: "mf-" + f.code, label: f.short, pp: f.pp, val: f.val }))];
+      h += holdTiles(tI, tV, D.T.day, D.head);
+      h += holdCharts("in", alloc, iv, pp);
+      h += '<div class="empty">Pick Stocks or Funds to see the list.</div>';
+      return h;
+    }
+    if (tab === "in") {
+      const rows = holdSrt(D.sv);
+      const tI = rows.reduce((s, r) => s + r.inv, 0), tV = rows.reduce((s, r) => s + r.val, 0);
+      const alloc = D.accs.length === 1 ? packSlices(rows.map((r) => ({ k: r.name, label: r.name, val: r.val }))) : packSlices(D.accs.map((a) => {
+        const v = rows.filter((r) => (r.lots || []).some((l) => l.acc === a) || false);
+        return { k: a, label: a, val: E.stockView(M, [a]).reduce((s, r) => s + r.val, 0) };
+      }));
+      const iv = D.accs.map((a) => {
+        const v = E.stockView(M, [a]);
+        return { k: a, label: a, inv: v.reduce((s, r) => s + r.inv, 0), val: v.reduce((s, r) => s + r.val, 0) };
+      });
+      h += holdTiles(tI, tV, rows.reduce((s, r) => s + r.day, 0), rows.length + " holdings") + holdCharts("stocks", alloc, iv, rows.map((r) => ({ k: r.name, label: r.name, pp: r.pp, val: r.val }))) + holdSortSel() + listIn(rows);
+    } else if (tab === "mf") {
+      const rows = mfRows();
+      const tI = rows.reduce((s, r) => s + r.cost, 0), tV = rows.reduce((s, r) => s + r.val, 0), tD = rows.reduce((s, r) => s + r.day, 0), tB = rows.reduce((s, r) => s + r.dayBase, 0);
+      const by = {};
+      rows.forEach((f) => {
+        const k = f.cat || "Fund";
+        by[k] = by[k] || { k, label: k, inv: 0, val: 0 };
+        by[k].inv += f.cost;
+        by[k].val += f.val;
+      });
+      h += `<div class="grid">${tile("h:inv", "Invested", sh(tI), rows.length + " funds")}${tile("h:val", "Value", sh(tV), "")}${tile("h:pnl", "P&L", ssh(tV - tI), pc(tI ? (tV - tI) / tI * 100 : 0), tc(tV - tI))}${tile("h:day", "Day", ssh(tD), pc(tB ? tD / tB * 100 : 0), tc(tD))}</div>` + holdCharts("mf", packSlices(rows.map((f) => ({ k: String(f.code), label: f.short, val: f.val }))), Object.values(by), rows.map((f) => ({ k: String(f.code), label: f.short, pp: f.pp, val: f.val }))) + holdSortSel() + listMf(rows);
+    } else if (tab === "us") {
+      const rows = usRows();
+      const tI = rows.reduce((s, r) => s + r.cost, 0), tV = rows.reduce((s, r) => s + r.val, 0), tD = rows.reduce((s, r) => s + r.day, 0);
+      h += `<div class="grid">${tile("h:inv", "Invested", usd(tI, 0), sh(tI * M.fx))}${tile("h:val", "Value", usd(tV, 0), sh(tV * M.fx))}${tile("h:pnl", "P&L", (tV - tI >= 0 ? "+" : "") + usd(tV - tI, 0), pc(tI ? (tV - tI) / tI * 100 : 0), tc(tV - tI))}${tile("h:day", "Day", (tD >= 0 ? "+" : "") + usd(tD, 0), ssh(tD * M.fx), tc(tD))}</div><div class="sub">USD/INR ${M.fx}</div>` + holdCharts("us", packSlices(rows.map((u) => ({ k: u.tk, label: u.short, val: u.val * M.fx }))), [{ k: "us", label: "US stocks", inv: tI * M.fx, val: tV * M.fx }], rows.map((u) => ({ k: u.tk, label: u.short, pp: u.pp, val: u.val * M.fx }))) + holdSortSel() + listUs(rows);
+    } else if (tab === "fd") {
+      hView = "fd";
+      const f = M.fds, c = f.reduce((s, x) => s + x.cost, 0), v = f.reduce((s, x) => s + x.val, 0), mt = f.reduce((s, x) => s + x.matAmt, 0);
+      const by = {};
+      f.forEach((x) => {
+        const k = x.grp || "FD";
+        by[k] = by[k] || { k, label: k, inv: 0, val: 0 };
+        by[k].inv += x.cost;
+        by[k].val += x.val;
+      });
+      h += `<div class="grid">${tile("h:inv", "Invested", sh(c), f.length + " deposits")}${tile("h:val", "Value", sh(v), "as of " + fd(S.base.asOf.fd))}${tile("h:pnl", "Accrued", ssh(v - c), pc(c ? (v - c) / c * 100 : 0), "g")}${tile("h:mat", "At maturity", sh(mt), "")}</div>` + holdCharts("fd", packSlices(f.map((x) => ({ k: x.lbl, label: x.lbl, val: x.val }))), Object.values(by), f.map((x) => ({ k: x.lbl, label: x.lbl, pp: x.cost ? (x.val - x.cost) / x.cost * 100 : 0, val: x.val }))) + holdSortSel("fd") + listFd();
+    } else {
+      const ret = listRet(), n = M.ret.nps, nv = ret.nps.val;
+      const alloc = [{ k: "pf", label: "PF", val: M.ret.pf, col: "#0E7C66" }, { k: "nps", label: "NPS", val: nv, col: "#5B4B8A" }].filter((x) => x.val > 0);
+      const iv = [{ k: "pf", label: "PF", inv: M.ret.pf, val: M.ret.pf }, { k: "nps", label: "NPS", inv: n.cost, val: nv }];
+      h += holdCharts("ret", alloc, iv, [{ k: "nps", label: "NPS", pp: ret.nps.pp, val: nv }]) + ret.h;
+    }
+    return h;
+  }
+  function vRpl() {
+    const fy = E.fyOf(M.today), D = dash(), sl = S.settings.slab, su = S.settings.sur;
+    let h = filterTree() + `<h1>${esc(fy.label)} realised</h1>` + slabChips();
+    const kinds0 = [...D.showIn ? ["in"] : [], ...D.showMf ? ["mf"] : []];
+    const rplShown = [...kinds0.length ? E.fyRows(M, kinds0, D.accs, fy) : [], ...D.showUs ? E.fyRows(M, ["us"], null, fy) : []];
+    h += rplChart(rplShown);
+    const sec = (key, title, rows, exRows, isUs) => {
+      if (!rows.length) return "";
+      const t = E.fyTax(M, exRows, sl, su), tr = E.fyTax(M, rows, sl, su);
+      const g = rows.reduce((s, r) => s + r.gain, 0), st = rows.filter((r) => r.b.startsWith("st")), lt = rows.filter((r) => r.b.startsWith("lt"));
+      const sG = st.reduce((s, r) => s + r.gain, 0), lG = lt.reduce((s, r) => s + r.gain, 0), sale = rows.reduce((s, r) => s + r.net, 0);
+      let o = `<h2>${esc(title)}</h2><div class="grid">${tile(key + ":all", "Realised P&L", ssh(g), rows.length + " lots", tc(g))}${tile(key + ":st", "STCG", ssh(sG), st.length + " lots", tc(sG))}${tile(key + ":lt", "LTCG", ssh(lG), lt.length + " lots", tc(lG))}${tile(key + ":tax", "Est. tax", rs(tr.tax), "STCG " + rs(tr.st) + " \xB7 LTCG " + rs(tr.lt))}${isUs ? "" : tile(key + ":ex", "LTCG exemption left", rs(t.headroom), "of " + rs(M.tax.exempt) + " \xB7 stocks + funds")}${tile(key + ":sale", "Sale value", sh(sale), "")}</div>`;
+      const rt = (list) => tbl(["Date", "Name", "Acct", "Qty", "Bought", "Cost", "Net sale", "Gain", ""], [...list].sort((a, b) => a.date < b.date ? 1 : -1).map((r) => [fd(r.date), esc(r.name), esc(r.acc || "\u2014"), q(r.qty), fd(r.buyDate), num(r.cost, 0), num(r.net, 0), `<span class="${tc(r.gain)}">${srs(r.gain, 0)}</span>`, r.b.startsWith("lt") ? "LT" : "ST"]), ["Total", "", "", "", "", num(list.reduce((s, r) => s + r.cost, 0), 0), num(list.reduce((s, r) => s + r.net, 0), 0), srs(list.reduce((s, r) => s + r.gain, 0), 0), ""]);
+      o += panel(key + ":all", rt(rows)) + panel(key + ":st", rt(st)) + panel(key + ":lt", rt(lt)) + panel(key + ":sale", rt(rows));
+      o += panel(key + ":tax", `<div class="kv"><div>ST net taxable</div><div>${rs(tr.stN)}</div><div>LT net after exemption</div><div>${rs(tr.ltN)}</div><div>STCG tax</div><div>${rs(tr.st)}</div><div>LTCG tax</div><div>${rs(tr.lt)}</div><div>Total incl. 4% cess</div><div>${rs(tr.tax)}</div></div>`);
+      if (!isUs) o += panel(key + ":ex", `<div class="kv"><div>Equity LTCG net (stocks + funds)</div><div>${rs(t.ltEqNet)}</div><div>Exemption</div><div>${rs(M.tax.exempt)}</div><div>Left</div><div>${rs(t.headroom)}</div></div>` + rt(exRows.filter((r) => r.b === "ltEq")));
+      return o;
+    };
+    const kinds = [...D.showIn ? ["in"] : [], ...D.showMf ? ["mf"] : []];
+    const ex = E.fyRows(M, ["in", "mf"], null, fy);
+    h += sec("r", kinds.length === 2 ? "Stocks + mutual funds" : kinds[0] === "mf" ? "Mutual funds" : "Indian stocks", E.fyRows(M, kinds, D.accs, fy), ex, false);
+    if (D.showUs) h += sec("ru", "US stocks", E.fyRows(M, ["us"], null, fy), [], true);
+    if (h.indexOf("<h2>") < 0) h += '<div class="sub">\u2014</div>';
+    return h;
+  }
+  const MF_STAMP = 5e-5;
+  const mfUnits = (amount, nav) => Math.round(amount * (1 - MF_STAMP) / nav * 1e3 + 1e-7) / 1e3;
+  const NAVH = {};
+  const NVS = { key: "", seq: 0, res: null, navAuto: null, unitsAuto: null, navManual: false, unitsManual: false };
+  const todayIST = () => new Date(Date.now() + 198e5).toISOString().slice(0, 10);
+  const fdY = (iso) => {
+    if (!iso) return "\u2014";
+    const p = iso.split("-");
+    return p.length === 3 ? `${p[2]} ${MON[+p[1] - 1]} ${p[0]}` : iso;
+  };
+  const navStr = (n) => String(+n.toFixed(4));
+  function captureTradeDraft() {
+    try {
+      const f = document.querySelector("form[data-form=trade]");
+      if (!f) return;
+      U.tdraft = { kind: U.tKind, side: U.tSide, edit: U.edit || null, vals: Object.fromEntries(new FormData(f).entries()) };
+    } catch (_) {
+    }
+  }
+  function mfTradeForm() {
+    if (U.tab !== "trade" || U.tKind !== "mf" || U.tSide !== "buy") return null;
+    return document.querySelector("form[data-form=trade]");
+  }
+  function mfHistCached(code) {
+    const f = S && S.base && S.base.funds[code];
+    if (!f) return [];
+    const m = {};
+    Object.entries(f.navHist || {}).forEach(([d, v]) => {
+      if (+v > 0) m[d] = +v;
+    });
+    const nd = E.dmyToIso(f.navDate);
+    if (nd && +f.nav > 0 && !m[nd]) m[nd] = +f.nav;
+    return Object.keys(m).sort().map((d) => [m[d], d]);
+  }
+  async function mfHist(code, force) {
+    const c = NAVH[code] = NAVH[code] || {};
+    if (!force && c.list && Date.now() - c.at < 10 * 6e4) return c.list;
+    if (c.p) return c.p;
+    c.p = (async () => {
+      try {
+        let l = E.parseMfapi(await getJ(`${LIVE.mf}${code}?startDate=${new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)}&endDate=${E.todayISO()}`, 12e3));
+        if (!l.length) l = E.parseMfapi(await getJ(LIVE.mf + code, 2e4)).slice(-40);
+        if (l.length) {
+          c.list = l;
+          c.at = Date.now();
+          c.err = null;
+          return l;
+        }
+        throw new Error("no NAV data");
+      } catch (e) {
+        c.err = navigator.onLine === false ? "offline" : "unreachable";
+        throw e;
+      } finally {
+        c.p = null;
+      }
+    })();
+    return c.p;
+  }
+  function pickNav(list, date) {
+    if (!list || !list.length || !date) return { st: "none" };
+    const ex = list.find((x) => x[1] === date);
+    if (ex) return { st: "exact", nav: ex[0], nd: ex[1] };
+    const last = list[list.length - 1];
+    if (last[1] < date) return { st: "pending", latest: last };
+    let pr = null;
+    for (const x of list) {
+      if (x[1] <= date) pr = x;
+      else break;
+    }
+    return pr ? { st: "prior", nav: pr[0], nd: pr[1] } : { st: "none" };
+  }
+  function mfFormInput(el) {
+    const f = mfTradeForm();
+    if (!f || !el || !el.name) return;
+    if (el.name === "nav") {
+      NVS.navManual = true;
+      NVS.navAuto = null;
+    }
+    if (el.name === "units") {
+      NVS.unitsManual = el.value !== "";
+      NVS.unitsAuto = null;
+    }
+    if (el.name === "code" || el.name === "date" || el.name === "ncode") {
+      NVS.navManual = false;
+      NVS.unitsManual = false;
+      NVS.key = "";
+      mfNavKick(false);
+    }
+    if (el.name === "amount" || el.name === "nav") mfAutoUnits(f);
+  }
+  function mfAutoUnits(f) {
+    const a = f.querySelector("[name=amount]"), n = f.querySelector("[name=nav]"), u = f.querySelector("[name=units]");
+    if (!a || !n || !u || NVS.unitsManual) return;
+    const amt = +a.value, nav = +n.value;
+    if (amt > 0 && nav > 0) {
+      const x = mfUnits(amt, nav).toFixed(3);
+      if (u.value !== x) u.value = x;
+      NVS.unitsAuto = x;
+    } else if (NVS.unitsAuto != null && u.value === NVS.unitsAuto) {
+      u.value = "";
+      NVS.unitsAuto = null;
+    }
+  }
+  function mfSetNote(html) {
+    const el = document.getElementById("navNote");
+    if (el) el.innerHTML = html;
+  }
+  function mfApply(f, code, date, r, src) {
+    const nav = f.querySelector("[name=nav]");
+    if (!nav) return;
+    const off = src === "cache" ? " \xB7 offline, last saved NAV" : "";
+    if (r.st === "exact" || r.st === "prior") {
+      const v = navStr(r.nav);
+      if (!NVS.navManual || nav.value === "") {
+        nav.value = v;
+        NVS.navAuto = v;
+        NVS.navManual = false;
+      }
+      const manual = NVS.navManual && nav.value !== v ? ` \xB7 your entry ${esc(nav.value)} kept` : "";
+      mfSetNote(r.st === "exact" ? `NAV \u20B9${v} as of ${fdY(r.nd)}${off}${manual}` : `No NAV on ${fdY(date)} (weekend / holiday) \xB7 using NAV \u20B9${v} as of ${fdY(r.nd)}${off}${manual}`);
+    } else if (r.st === "pending") {
+      if (!NVS.navManual && NVS.navAuto != null && nav.value === NVS.navAuto) {
+        nav.value = "";
+      }
+      NVS.navAuto = null;
+      mfSetNote(`NAV for ${fdY(date)} not out yet \u2014 will book as pending${r.latest ? ` (latest NAV \u20B9${navStr(r.latest[0])} as of ${fdY(r.latest[1])})` : ""}${off}`);
+    } else {
+      mfSetNote("NAV not available \u2014 enter it or leave blank for pending");
+    }
+    mfAutoUnits(f);
+    preview(f);
+  }
+  async function mfNavKick(force) {
+    const f = mfTradeForm();
+    if (!f) return;
+    const cs = f.querySelector("[name=code]"), ds = f.querySelector("[name=date]");
+    if (!cs || !ds) return;
+    let code = cs.value;
+    if (code === "new") {
+      const nc = f.querySelector("[name=ncode]");
+      code = nc ? nc.value : "";
+    }
+    const date = ds.value;
+    if (!code || !date || U.edit) {
+      NVS.key = "";
+      mfSetNote("");
+      return;
+    }
+    const key = code + "|" + date;
+    if (!force && key === NVS.key) {
+      if (NVS.res) mfApply(f, code, date, NVS.res.r, NVS.res.src);
+      return;
+    }
+    NVS.key = key;
+    const seq = ++NVS.seq;
+    NVS.res = null;
+    const cached = mfHistCached(code);
+    mfSetNote("Fetching NAV\u2026");
+    let list = null, src = "live";
+    try {
+      list = await mfHist(code, force);
+    } catch (_) {
+      list = null;
+    }
+    if (seq !== NVS.seq) return;
+    const f2 = mfTradeForm();
+    if (!f2) return;
+    if (!list) {
+      list = cached;
+      src = "cache";
+    }
+    if (!list || !list.length) {
+      NVS.res = null;
+      mfSetNote(navigator.onLine === false ? "Offline \u2014 NAV not fetched; enter it or leave blank for pending" : "Could not fetch NAV \u2014 enter it or leave blank for pending");
+      return;
+    }
+    const r = pickNav(list, date);
+    NVS.res = { r, src };
+    mfApply(f2, code, date, r, src);
+  }
+  function vTrade() {
+    const k = U.tKind, sd = U.tSide, e = U.edit ? S.txns.find((x) => x.id === U.edit) : null;
+    const dr = U.tdraft && U.tdraft.kind === k && U.tdraft.side === sd && (U.tdraft.edit || null) === (e ? e.id : null) ? U.tdraft.vals : null;
+    const v = (f, d) => esc(dr && dr[f] != null ? dr[f] : e && e[f] != null ? e[f] : U.pre && U.pre[f] != null ? U.pre[f] : d == null ? "" : d);
+    let h = `<div class="seg">${[["in", "Stock / ETF"], ["mf", "Mutual fund"], ["us", "US stock"]].map(([x, l]) => `<button class="${k === x ? "on" : ""}" data-a="tkind" data-k="${x}">${l}</button>`).join("")}</div><div class="seg">${[["buy", "Buy"], ["sell", "Sell"]].map(([x, l]) => `<button class="${sd === x ? "on" : ""}" data-a="tside" data-k="${x}">${l}</button>`).join("")}</div>`;
+    if (e) h += `<div class="note"><span>Editing ${esc(e.kind === "mf" ? (M.funds[e.code] || {}).short : e.name || e.tk)} \xB7 ${fd(e.date)}</span><button class="btn s sm" data-a="cancelEdit">Cancel</button></div>`;
+    h += `<form data-form="trade" autocomplete="off">`;
+    const dt = `<div class="f"><label>Date</label><input name="date" type="date" required value="${v("date", todayIST())}"></div>`;
+    if (k === "in") {
+      const names = Object.keys(S.base.stocks).filter((n) => !S.base.stocks[n].dead).sort();
+      h += `<div class="f"><label>Stock / ETF</label><input name="name" list="dl-in" required value="${v("name")}"><datalist id="dl-in">${names.map((n) => `<option value="${esc(n)}">${esc(S.base.stocks[n].sym)}</option>`).join("")}</datalist></div>`;
+      h += `<div class="f"><label>Account</label><select name="acc" required><option value="">\u2014</option>${ACC().map((a) => `<option${v("acc") === a ? " selected" : ""}>${a}</option>`).join("")}</select></div>`;
+      h += `<div class="two"><div class="f"><label>Qty</label><input name="qty" type="number" step="any" inputmode="decimal" required value="${v("qty")}"></div><div class="f"><label>Price \u20B9</label><input name="price" type="number" step="any" inputmode="decimal" required value="${v("price")}"></div></div>`;
+      h += `<div class="two">${dt}<div class="f"><label>Charges \u20B9 (blank = auto)</label><input name="charges" type="number" step="any" inputmode="decimal" value="${v("charges")}"></div></div>`;
+      h += `<div id="newStock" class="two hide"><div class="f"><label>NSE symbol</label><input name="sym" value="${v("sym")}"></div><div class="f"><label>Market cap</label><select name="cap">${["Large", "Mid", "Small", "Gold ETF", "Unclassified"].map((c) => `<option${v("cap") === c ? " selected" : ""}>${c}</option>`).join("")}</select></div></div>`;
+    } else if (k === "mf") {
+      const fs = Object.values(S.base.funds).sort((a, b) => a.short.localeCompare(b.short));
+      h += `<div class="f"><label>Scheme</label><select name="code" required><option value="">\u2014</option>${fs.map((f) => `<option value="${f.code}"${String(v("code")) === String(f.code) ? " selected" : ""}>${esc(f.short)}</option>`).join("")}${sd === "buy" && !e ? '<option value="new">+ New scheme</option>' : ""}</select></div>`;
+      h += `<div id="newFund" class="hide"><div class="two"><div class="f"><label>AMFI code</label><input name="ncode" type="number" inputmode="numeric"></div><div class="f"><label>Category</label><select name="ncat">${["Flexi cap", "Large cap", "Mid cap", "Small cap", "Index", "Value", "Hybrid", "Sectoral", "International", "Debt", "Liquid"].map((c) => `<option>${c}</option>`).join("")}</select></div></div><div class="f"><label>Scheme name</label><input name="nname"></div></div>`;
+      h += `<div class="two"><div class="f"><label>Amount \u20B9</label><input name="amount" type="number" step="any" inputmode="decimal" value="${v("amount")}"></div><div class="f"><label>Units</label><input name="units" type="number" step="any" inputmode="decimal" value="${v("units")}"></div></div>`;
+      h += `<div class="two">${dt}<div class="f"><label>NAV${sd === "buy" ? " (blank = pending)" : ""}</label><input name="nav" type="number" step="any" inputmode="decimal" value="${v("nav")}"></div></div>`;
+      if (sd === "sell") h += `<div class="f"><label>Exit load %</label><input name="exitLoad" type="number" step="any" inputmode="decimal" value="${v("exitLoad", 0)}"></div>`;
+      if (sd === "buy") h += `<div id="navNote" class="sub" style="margin:-2px 0 6px"></div>`;
+    } else {
+      const tks = Object.keys(S.base.us).sort();
+      h += `<div class="f"><label>Ticker</label><input name="tk" list="dl-us" required value="${v("tk")}" style="text-transform:uppercase"><datalist id="dl-us">${tks.map((t) => `<option value="${t}">${esc(S.base.us[t].short)}</option>`).join("")}</datalist></div>`;
+      h += `<div class="two"><div class="f"><label>Qty</label><input name="qty" type="number" step="any" inputmode="decimal" required value="${v("qty")}"></div><div class="f"><label>Price $</label><input name="price" type="number" step="any" inputmode="decimal" required value="${v("price")}"></div></div>`;
+      h += `<div class="two">${dt}<div class="f"><label>USD/INR</label><input name="fx" type="number" step="any" inputmode="decimal" value="${v("fx", M.fx)}"></div></div><div class="f"><label>Charges $</label><input name="charges" type="number" step="any" inputmode="decimal" value="${v("charges")}"></div>`;
+    }
+    h += `<div id="preview" class="panel hide"></div><div class="btns"><button class="btn" type="submit">${e ? "Save changes" : sd === "buy" ? "Record buy" : "Record sell"}</button></div></form>`;
+    const list = [...S.txns].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : a.at < b.at ? 1 : -1);
+    h += `<h2>Transactions \xB7 ${list.length}</h2>`;
+    list.forEach((x) => {
+      const nm = x.kind === "mf" ? (M.funds[x.code] || {}).short || x.code : x.kind === "us" ? x.tk : x.name;
+      const pend = M.pending.find((p) => p.id === x.id), err = M.errors[x.id], ap = M.applied[x.id], inb = !!(M.inBook && M.inBook[x.id]);
+      const amt = x.kind === "mf" ? x.amount ? rs(+x.amount, 2) : +x.units + " u" : x.kind === "us" ? q(+x.qty) + " \xD7 " + usd(+x.price) : q(+x.qty) + " \xD7 \u20B9" + num(+x.price, 2);
+      const id = "tx:" + x.id;
+      h += `<div class="row" data-a="panel" data-k="${esc(id)}"><div class="a"><span class="n">${x.side === "buy" ? '<span class="g">Buy</span>' : '<span class="r">Sell</span>'} ${esc(nm)}${x.acc ? ' <span class="tag">' + esc(x.acc) + "</span>" : ""}${pend ? ' <span class="tag w">pending NAV</span>' : ""}${err ? ' <span class="tag r">error</span>' : ""}</span><span>${amt}</span></div><div class="m"><span>${fd(x.date)}${inb ? ' <span class="tag ib">already in book</span>' : ""}</span><span>${ap ? +ap.units.toFixed(3) + " u @ " + num(ap.nav, 4) : ""}</span></div></div>`;
+      if (U.panel === id) {
+        const rr = M.rpl.filter((r) => r.tx === x.id);
+        let ph = err ? `<div class="err">${esc(err)}</div>` : "";
+        if (inb) ph += `<div class="note"><span>Already in book: this buy is already in the pre-loaded book, so it is not counted again. It stays saved here and can be deleted.</span></div>`;
+        if (x.kind === "in") {
+          const c = x.charges === "" || x.charges == null ? E.nseCharges(x.side, +x.qty, +x.price, S.settings) : null;
+          ph += `<div class="kv"><div>Gross</div><div>${rs(+x.qty * +x.price, 2)}</div><div>Charges</div><div>${c ? rs(c.total, 2) + " (auto)" : rs(+x.charges, 2)}</div></div>`;
+          if (c) ph += chargesKv(c);
+        }
+        if (rr.length) ph += tbl(["Bought", "Qty", "Cost", "Net", "Gain", ""], rr.map((r) => [fd(r.buyDate), q(r.qty), num(r.cost, 0), num(r.net, 0), `<span class="${tc(r.gain)}">${srs(r.gain, 0)}</span>`, r.b.startsWith("lt") ? "LT" : "ST"]));
+        ph += `<div class="btns"><button class="btn s sm" data-a="editTx" data-k="${esc(x.id)}">Edit</button><button class="btn d sm" data-a="delTx" data-k="${esc(x.id)}">Delete</button></div>`;
+        h += panel(id, ph);
+      }
+    });
+    return h;
+  }
+  function chargesKv(c) {
+    return `<div class="kv" style="margin-top:4px"><div>Brokerage</div><div>${rs(c.brokerage, 2)}</div><div>STT</div><div>${rs(c.stt, 2)}</div><div>Exchange + IPFT</div><div>${rs(c.exchange + c.ipft, 2)}</div><div>SEBI</div><div>${rs(c.sebi, 2)}</div><div>GST</div><div>${rs(c.gst, 2)}</div>${c.stamp ? `<div>Stamp duty</div><div>${rs(c.stamp, 2)}</div>` : ""}${c.dp ? `<div>DP</div><div>${rs(c.dp, 2)}</div>` : ""}<div>Total</div><div>${rs(c.total, 2)}</div></div>`;
+  }
+  function readTrade(form) {
+    const fdt = Object.fromEntries(new FormData(form).entries()), k = U.tKind;
+    const x = { kind: k, side: U.tSide, date: fdt.date };
+    if (k === "in") Object.assign(x, { name: (fdt.name || "").trim(), acc: fdt.acc, qty: +fdt.qty, price: +fdt.price, charges: fdt.charges === "" ? "" : +fdt.charges, sym: (fdt.sym || "").trim().toUpperCase(), cap: fdt.cap });
+    if (k === "mf" && fdt.code === "new") {
+      x.newFund = { code: +fdt.ncode, short: (fdt.nname || "").trim(), cat: fdt.ncat };
+      fdt.code = fdt.ncode;
+    }
+    if (k === "mf") Object.assign(x, { code: +fdt.code, amount: fdt.amount === "" ? null : +fdt.amount, units: fdt.units === "" ? null : +fdt.units, nav: fdt.nav === "" ? null : +fdt.nav, exitLoad: fdt.exitLoad ? +fdt.exitLoad : 0 });
+    if (k === "us") Object.assign(x, { tk: (fdt.tk || "").trim().toUpperCase(), qty: +fdt.qty, price: +fdt.price, fx: +fdt.fx || M.fx, charges: fdt.charges === "" ? 0 : +fdt.charges });
+    return x;
+  }
+  function validate(x) {
+    if (!x.date) return "Date needed";
+    if (x.kind === "in") {
+      if (!x.name) return "Stock needed";
+      if (!x.acc) return "Account needed";
+      if (!(x.qty > 0) || !(x.price > 0)) return "Qty and price needed";
+      if (x.side === "sell" && !S.base.stocks[x.name]) return "Not held";
+    }
+    if (x.kind === "mf" && x.newFund) {
+      if (!(x.newFund.code > 0) || !x.newFund.short) return "AMFI code and name needed";
+      if (S.base.funds[x.newFund.code]) return "Scheme already listed";
+    }
+    if (x.kind === "mf") {
+      if (!x.code) return "Scheme needed";
+      if (x.side === "buy" && !(x.amount > 0)) return "Amount needed";
+      if (x.side === "sell" && !(x.nav > 0)) return "NAV needed";
+      if (x.side === "sell" && !(x.units > 0) && !(x.amount > 0)) return "Units or amount needed";
+    }
+    if (x.kind === "us") {
+      if (!x.tk) return "Ticker needed";
+      if (!(x.qty > 0) || !(x.price > 0)) return "Qty and price needed";
+      if (x.side === "sell" && !S.base.us[x.tk]) return "Not held";
+    }
+    return null;
+  }
+  function tryTx(x) {
+    const txns = U.edit ? S.txns.map((t) => t.id === U.edit ? { ...t, ...x } : t) : [...S.txns, x];
+    const base = JSON.parse(JSON.stringify(S.base));
+    if (x.newFund) base.funds[x.newFund.code] = newFundRec(x);
+    const M2 = E.compute({ base, txns, settings: S.settings });
+    return { M2, err: M2.errors[x.id], rows: M2.rpl.filter((r) => r.tx === x.id), txns };
+  }
+  function newFundRec(x) {
+    const d = x.date.split("-");
+    return { code: x.newFund.code, short: x.newFund.short, name: x.newFund.short, cat: x.newFund.cat, nav: x.nav || 0, navDate: x.nav ? `${d[2]}-${MON[+d[1] - 1]}-${d[0]}` : "", prev: null, prevDate: "", hyDebt: 0, amc: null, added: true };
+  }
+  function preview(form) {
+    const nf = $("#newFund");
+    const cs = form.querySelector("[name=code]");
+    if (nf && cs) nf.classList.toggle("hide", cs.value !== "new");
+    const el = $("#preview");
+    if (!el) return;
+    const x = readTrade(form);
+    x.id = U.edit || "__preview";
+    x.at = (/* @__PURE__ */ new Date()).toISOString();
+    const ns = $("#newStock");
+    if (ns && U.tKind === "in") ns.classList.toggle("hide", !x.name || !!S.base.stocks[x.name] || U.tSide === "sell");
+    let h = "";
+    if (U.tKind === "in" && x.qty > 0 && x.price > 0) {
+      const c = E.nseCharges(x.side, x.qty, x.price, S.settings);
+      h += `<div class="kv"><div>Gross</div><div>${rs(c.gross, 2)}</div><div>${x.charges === "" ? "Charges (auto)" : "Charges"}</div><div>${rs(x.charges === "" ? c.total : x.charges, 2)}</div><div>${x.side === "buy" ? "All-in cost" : "Net proceeds"}</div><div>${rs(c.gross + (x.side === "buy" ? 1 : -1) * (x.charges === "" ? c.total : x.charges), 2)}</div></div>`;
+      if (x.charges === "") h += chargesKv(c);
+      if (x.side === "sell" && x.name && x.acc) {
+        const have = M.inLots.filter((l) => l.name === x.name && l.acc === x.acc).reduce((s, l) => s + l.qty, 0);
+        h += `<div class="kv" style="margin-top:4px"><div>Held in ${esc(x.acc)}</div><div>${q(have)}</div></div>`;
+      }
+    }
+    if (U.tKind === "mf" && x.code && M.funds[x.code]) {
+      const f = M.funds[x.code];
+      const h0 = M.mfH[x.code];
+      const nav = x.nav || (x.side === "sell" ? f.nav : null);
+      if (x.side === "buy" && x.amount > 0 && nav) h += `<div class="kv"><div>Units</div><div>${mfUnits(x.amount, nav).toFixed(3)}</div><div>Stamp duty</div><div>${rs(x.amount * 5e-5, 2)}</div></div>`;
+      if (x.side === "sell") {
+        const u = x.units || (x.amount && nav ? x.amount / nav : 0);
+        h += `<div class="kv"><div>Held units</div><div>${h0 ? +h0.units.toFixed(3) : 0}</div>${u && nav ? `<div>Gross</div><div>${rs(u * nav, 2)}</div><div>STT</div><div>${rs(u * nav * 1e-5, 2)}</div>` : ""}</div>`;
+      }
+      if (!x.nav && x.side === "sell") {
+        const fi = form.querySelector("[name=nav]");
+        if (fi && !fi.value) fi.placeholder = f.nav;
+      }
+    }
+    if (x.side === "sell" && !validate(x)) {
+      const r = tryTx(x);
+      if (r.err) h += `<div class="err">${esc(r.err)}</div>`;
+      else if (r.rows.length) {
+        const g = r.rows.reduce((s, z) => s + z.gain, 0);
+        h += `<div class="kv" style="margin-top:4px"><div>Lots (FIFO)</div><div>${r.rows.length}</div><div>STCG</div><div>${srs(r.rows.filter((z) => z.b.startsWith("st")).reduce((s, z) => s + z.gain, 0), 0)}</div><div>LTCG</div><div>${srs(r.rows.filter((z) => z.b.startsWith("lt")).reduce((s, z) => s + z.gain, 0), 0)}</div><div>Gain</div><div class="${tc(g)}">${srs(g, 0)}</div></div>`;
+      }
+    }
+    el.innerHTML = h;
+    el.classList.toggle("hide", !h);
+  }
+  async function submitTrade(form) {
+    const x = readTrade(form);
+    const er = validate(x);
+    if (er) return toast(er, "err");
+    x.id = U.edit || "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    x.at = U.edit ? (S.txns.find((t) => t.id === U.edit) || {}).at || (/* @__PURE__ */ new Date()).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
+    if (x.kind === "mf" && x.side === "sell" && !x.units && x.amount && x.nav) x.units = +(x.amount / x.nav).toFixed(3);
+    const r = tryTx(x);
+    if (r.err) return toast(r.err, "err");
+    if (x.kind === "in" && !S.base.stocks[x.name]) S.base.stocks[x.name] = { name: x.name, sym: x.sym, sector: "Unclassified", industry: "Unclassified", cap: x.cap || "Unclassified", mcap: null, bucket: "Unassigned", price: x.price, prev: null, dead: false, gold: x.cap === "Gold ETF", unlisted: false, themes: [], added: true };
+    if (x.newFund) {
+      S.base.funds[x.newFund.code] = newFundRec(x);
+      delete x.newFund;
+    }
+    if (x.kind === "us" && !S.base.us[x.tk]) S.base.us[x.tk] = { tk: x.tk, short: x.tk, name: x.tk, sector: "Unclassified", price: x.price, prev: null, added: true };
+    S.txns = r.txns.map((t) => t.id === x.id ? x : t);
+    if (!U.edit) {
+    }
+    const wasEdit = !!U.edit;
+    U.edit = null;
+    U.pre = null;
+    U.tdraft = null;
+    recompute();
+    await save();
+    U.panel = "tx:" + x.id;
+    toast(wasEdit ? "Saved" : x.side === "buy" ? "Buy recorded" : "Sell recorded");
+  }
+  function vData() {
+    const st = S.settings, rf = S.meta.refresh || {};
+    let h = `<h1>Prices</h1><div class="btns"><button class="btn" data-a="refresh"${U.busy ? " disabled" : ""}>${U.busy ? "Refreshing\u2026" : "Refresh prices"}</button></div>`;
+    h += `<div class="kv">${[["in", "NSE stocks"], ["us", "US stocks + FX"], ["mf", "Mutual fund NAVs"], ["nps", "NPS NAVs"]].map(([k, l]) => `<div>${l}</div><div>${rf[k] && rf[k].txt ? esc(rf[k].txt) : "\u2014"}${rf[k] && rf[k].at ? `<div class="sub">fetched ${esc(fmtIST(rf[k].at))} IST${rf[k].err ? ` \xB7 last try failed (${esc(rf[k].err)}), kept saved` : ""}</div>` : rf[k] && rf[k].err ? `<div class="sub">failed (${esc(rf[k].err)})</div>` : ""}</div>`).join("")}</div><div class="sub">Sources: Moneycontrol (NSE), CNBC (US), open.er-api.com (USD/INR), mfapi.in (AMFI NAVs), npsnav.in (NPS). Holdings and trades are never changed by a refresh.</div>`;
+    h += `<h2>Backup</h2><div class="kv"><div>Last export</div><div>${S.meta.lastExport ? new Date(S.meta.lastExport).toLocaleString("en-IN") : "\u2014"}</div><div>Transactions</div><div>${S.txns.length}</div><div>Storage</div><div id="pst">\u2026</div></div><div class="btns"><button class="btn" data-a="export">Export</button>${navigator.canShare ? '<button class="btn s" data-a="share">Share backup</button>' : ""}<label class="btn s" style="color:var(--tx)">Import<input type="file" accept="application/json,.json" data-a="import" style="display:none"></label></div>`;
+    if (U.install) h += `<div class="btns"><button class="btn" data-a="install">Install app</button></div>`;
+    h += `<h2>Settings</h2><form data-form="set"><div class="two"><div class="f"><label>Brokerage \u20B9/order</label><input name="brokerage" type="number" step="any" value="${st.brokerage}"></div><div class="f"><label>DP on sells \u20B9</label><input name="dp" type="number" step="any" value="${st.dp}"></div></div><div class="two"><div class="f"><label>New-regime income slab</label><select name="slab">${SLABS.map(([s, r]) => `<option value="${s}"${+st.slab === s ? " selected" : ""}>${s}% \xB7 ${r} (+4% cess = ${slabEff(s)}%)</option>`).join("")}</select></div><div class="f"><label>Surcharge %</label><input name="sur" type="number" step="any" value="${st.sur}"></div></div><div class="f"><label><input name="live" type="checkbox" style="width:auto"${st.live !== false ? " checked" : ""}> Auto-refresh prices (on open, every 5 min in market hours)</label></div><div class="f"><label>Optional own proxy, fallback only (\u2026{url}\u2026)</label><input name="proxy" value="${esc(st.proxy)}" placeholder="not needed; leave empty"></div><div class="btns"><button class="btn s">Save settings</button></div></form>`;
+    h += `<h2>Reset</h2><div class="btns">${SEED ? '<button class="btn d" data-a="reset">Reset to pre-loaded book</button>' : ""}</div><div class="sub">Book as of ${esc(S.base.built ? new Date(S.base.built).toLocaleString("en-IN") : "")} \xB7 ${Object.keys(S.base.stocks).length} stocks \xB7 ${S.base.lots.length} lots \xB7 ${Object.keys(S.base.funds).length} funds \xB7 ${Object.keys(S.base.us).length} US \xB7 ${S.base.fds.length} deposits</div>`;
+    setTimeout(async () => {
+      const el = $("#pst");
+      if (!el) return;
+      try {
+        const p = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
+        el.textContent = p ? "Persistent" : "Best-effort";
+      } catch (_) {
+        el.textContent = "\u2014";
+      }
+    }, 0);
+    return h;
+  }
+  function backupJson() {
+    return JSON.stringify({ app: "portfolio-keeper", v: 1, exportedAt: (/* @__PURE__ */ new Date()).toISOString(), state: S });
+  }
+  const bname = () => "portfolio-backup-" + E.todayISO() + ".json";
+  async function doExport() {
+    const b = new Blob([backupJson()], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = bname();
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1e3);
+    S.meta.lastExport = (/* @__PURE__ */ new Date()).toISOString();
+    await save();
+    toast("Backup exported");
+  }
+  async function doShare() {
+    try {
+      const f = new File([backupJson()], bname(), { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], title: "Portfolio backup" });
+        S.meta.lastExport = (/* @__PURE__ */ new Date()).toISOString();
+        await save();
+        toast("Backup shared");
+      } else doExport();
+    } catch (e) {
+      if (e && e.name !== "AbortError") toast("Share failed", "err");
+    }
+  }
+  async function doImport(file) {
+    try {
+      const j = JSON.parse(await file.text());
+      const st = j.state || (j.base ? j : null) || (j.stocks && j.lots ? fresh(j) : null);
+      if (!st || !st.base || !st.base.stocks || !st.base.lots) throw new Error("Not a portfolio backup");
+      if (S && !confirm("Replace the data on this phone with this file?")) return;
+      st.settings = { ...DEF_SET, ...st.settings || {} };
+      st.meta = st.meta || {};
+      st.meta.refresh = st.meta.refresh || {};
+      st.meta.lastImport = (/* @__PURE__ */ new Date()).toISOString();
+      if (!st.meta.lastExport) st.meta.lastExport = st.meta.lastImport;
+      st.meta.created = st.meta.created || st.meta.lastImport;
+      S = st;
+      recompute();
+      await save();
+      U.tab = "dash";
+      toast("Imported");
+    } catch (e) {
+      toast("Import failed: " + e.message, "err");
+    }
+  }
+  const LIVE = {
+    mc: "https://priceapi.moneycontrol.com/pricefeed/nse/equitycash/",
+    mcBse: "https://priceapi.moneycontrol.com/pricefeed/bse/equitycash/",
+    cnbc: "https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1&symbols=",
+    fx: ["https://open.er-api.com/v6/latest/USD", "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json", "https://latest.currency-api.pages.dev/v1/currencies/usd.json"],
+    mf: "https://api.mfapi.in/mf/",
+    nps: "https://npsnav.in/api/detailed/"
+  };
+  const NPS_CODES = { e: "SM008001", c: "SM008002", g: "SM008003" };
+  const GROUPS = ["in", "us", "mf", "nps"];
+  const GNAME = { in: "NSE stocks", us: "US stocks + FX", mf: "Mutual fund NAVs", nps: "NPS NAVs" };
+  const ROUTES = [
+    { id: "direct", f: (u) => u },
+    { id: "own proxy", f: (u) => S.settings.proxy && S.settings.proxy.includes("{url}") ? S.settings.proxy.replace("{url}", encodeURIComponent(u)) : null },
+    { id: "allorigins", f: (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u) },
+    { id: "codetabs", f: (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u) }
+  ];
+  const good = {}, bad = {};
+  async function fetchT(u, ms) {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), ms);
+    try {
+      const r = await fetch(u, { signal: c.signal, cache: "no-store", credentials: "omit" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.text();
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  const getJ = async (u, ms) => JSON.parse(await fetchT(u, ms || 12e3));
+  async function pool(items, n, fn) {
+    const q2 = items.slice();
+    await Promise.all(Array.from({ length: Math.min(n, q2.length) }, async () => {
+      while (q2.length) {
+        const it = q2.shift();
+        try {
+          await fn(it);
+        } catch (_) {
+        }
+      }
+    }));
+  }
+  async function via(group, url, ok, ms) {
+    const order = [...ROUTES].sort((a, b) => good[group] === a.id ? -1 : good[group] === b.id ? 1 : 0);
+    const B = bad[group] = bad[group] || {};
+    for (const r of order) {
+      const u = r.f(url);
+      if (!u || (B[r.id] || 0) >= 2) continue;
+      try {
+        const t = await fetchT(u, ms || 12e3);
+        const v = ok(t);
+        if (v) {
+          good[group] = r.id;
+          B[r.id] = 0;
+          return { v, route: r.id };
+        }
+      } catch (_) {
+      }
+      B[r.id] = (B[r.id] || 0) + 1;
+    }
+    return null;
+  }
+  const yJson = (t) => {
+    try {
+      const j = JSON.parse(t);
+      const p = E.parseYahoo(j);
+      return Object.keys(p).length ? p : null;
+    } catch (_) {
+      return null;
+    }
+  };
+  async function yahoo(group, syms) {
+    const out = {}, routes = /* @__PURE__ */ new Set();
+    for (let i = 0; i < syms.length; i += 20) {
+      const chunk = syms.slice(i, i + 20), host = i % 40 ? "query2" : "query1";
+      const r = await via(group, `https://${host}.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=1d&interval=1d`, yJson);
+      if (r) {
+        Object.assign(out, r.v);
+        routes.add(r.route);
+      }
+    }
+    const miss = Object.keys(out).length ? syms.filter((s) => !out[s]) : [];
+    for (let i = 0; i < miss.length; i += 4) {
+      await Promise.all(miss.slice(i, i + 4).map(async (s) => {
+        const r = await via(group, `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=1d&interval=1d`, yJson);
+        if (r && r.v[s]) {
+          out[s] = r.v[s];
+          routes.add(r.route);
+        }
+      }));
+    }
+    return { out, routes: [...routes] };
+  }
+  const isoToDmy = (d) => {
+    const [y, m, dd] = d.split("-");
+    return `${dd}-${MON[+m - 1]}-${y}`;
+  };
+  const fmtIST = (iso) => {
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).replace(/ (am|pm)/i, (m) => m.toLowerCase());
+  };
+  const fmtDay = (iso) => {
+    const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || "");
+    return m ? `${+m[3]} ${MON[+m[2] - 1]}` : "";
+  };
+  const rfOf = (k) => S.meta.refresh && S.meta.refresh[k] || {};
+  function rfPut(k, o) {
+    S.meta.refresh = S.meta.refresh || {};
+    S.meta.refresh[k] = Object.assign({}, S.meta.refresh[k], o);
+  }
+  const sane = (nv, old, lim) => !(old > 0) || nv / old > 1 - lim && nv / old < 1 + lim;
+  async function gIn(now) {
+    const list = Object.values(S.base.stocks).filter((s) => !s.dead && !s.unlisted && s.sym && M.inH[s.name]);
+    let n = 0, skipped = 0, latest = "", src = "Moneycontrol";
+    const done = /* @__PURE__ */ new Set();
+    const todo = list.filter((s) => s.mc);
+    const ytk = (s) => s.sym + (s.exch === "BSE" ? ".BO" : ".NS");
+    await pool(todo, 6, async (s) => {
+      const p = E.parseMc(await getJ((s.exch === "BSE" ? LIVE.mcBse : LIVE.mc) + s.mc, 1e4));
+      if (!p || p.sym && p.sym !== s.sym) throw new Error("bad quote");
+      if (!sane(p.price, s.price, 0.4)) {
+        skipped++;
+        return;
+      }
+      if (s.pxAt && p.at && Date.parse(p.at) < Date.parse(s.pxAt)) return;
+      s.price = p.price;
+      s.prev = p.prev;
+      s.pxAt = p.at || now;
+      s.pxSrc = "moneycontrol";
+      n++;
+      done.add(s.name);
+      if (p.at && p.at > latest) latest = p.at;
+    });
+    if (n < Math.ceil(list.length / 2)) {
+      const miss = list.filter((s) => !done.has(s.name));
+      const { out, routes } = await yahoo("yahoo", miss.map(ytk));
+      let m = 0;
+      miss.forEach((s) => {
+        const p = out[ytk(s)];
+        if (p) {
+          s.price = p.price;
+          if (p.prev) s.prev = p.prev;
+          s.pxAt = now;
+          s.pxSrc = "yahoo";
+          m++;
+        }
+      });
+      if (m) {
+        n += m;
+        src = "Yahoo \xB7 " + routes.join(", ");
+        latest = latest || now;
+      }
+    }
+    if (!n) throw new Error("no NSE prices");
+    rfPut("in", { at: now, asof: latest || now, err: null, txt: `${n}/${list.length} updated \xB7 ${src}${skipped ? ` \xB7 ${skipped} skipped (big jump)` : ""}${n < list.length ? " \xB7 rest kept" : ""}` });
+  }
+  async function gUs(now) {
+    const tks = Object.keys(M.usH);
+    let n = 0, date = "", status = "", src = "CNBC", errs = 0;
+    try {
+      if (tks.length) {
+        const out = E.parseCnbc(await getJ(LIVE.cnbc + tks.map(encodeURIComponent).join("%7C"), 12e3));
+        tks.forEach((t) => {
+          const p = out[t], u = S.base.us[t];
+          if (!p || !u || !sane(p.price, u.price, 0.5)) return;
+          u.price = p.price;
+          u.prev = p.prev;
+          u.pxAt = now;
+          u.pxSrc = "cnbc";
+          n++;
+          if (p.date > date) date = p.date;
+          status = p.status || status;
+        });
+      }
+    } catch (_) {
+      errs++;
+    }
+    if (tks.length && n < tks.length) {
+      try {
+        const miss = tks.filter((t) => !(S.base.us[t].pxSrc === "cnbc" && S.base.us[t].pxAt === now));
+        const { out, routes } = await yahoo("yahoo", miss);
+        miss.forEach((t) => {
+          const p = out[t];
+          if (p) {
+            const u = S.base.us[t];
+            u.price = p.price;
+            if (p.prev) u.prev = p.prev;
+            u.pxAt = now;
+            u.pxSrc = "yahoo";
+            n++;
+          }
+        });
+        if (routes.length) src += " + Yahoo";
+      } catch (_) {
+      }
+    }
+    let fx = null;
+    for (const u of LIVE.fx) {
+      try {
+        fx = E.parseFx(await getJ(u, 1e4));
+        if (fx && sane(fx, S.base.fx, 0.05)) break;
+        fx = null;
+      } catch (_) {
+        fx = null;
+      }
+    }
+    if (!fx) {
+      try {
+        const { out } = await yahoo("yahoo", ["INR=X"]);
+        if (out["INR=X"] && sane(out["INR=X"].price, S.base.fx, 0.05)) fx = +out["INR=X"].price.toFixed(4);
+      } catch (_) {
+      }
+    }
+    if (fx) {
+      S.base.fx = fx;
+    }
+    if (!n && !fx) throw new Error("no US prices");
+    const lbl = status === "REG_MKT" ? "live" : status === "POST_MKT" || status === "PRE_MKT" || status === "CLOSED" ? "close" : "";
+    rfPut("us", { at: now, asof: date || now, st: lbl, fxAt: fx ? now : rfOf("us").fxAt, err: null, txt: `${n}/${tks.length} updated \xB7 FX ${fx ? fx : "kept " + S.base.fx} \xB7 ${src}${n < tks.length ? " \xB7 rest kept" : ""}` });
+  }
+  async function mfLegacy(codes) {
+    const navs = {}, rts = /* @__PURE__ */ new Set();
+    const amcs = [...new Set(codes.map((c) => S.base.funds[c].amc).filter(Boolean))];
+    const d2 = (d) => `${String(d.getDate()).padStart(2, "0")}-${MON[d.getMonth()]}-${d.getFullYear()}`, to = /* @__PURE__ */ new Date(), from = new Date(Date.now() - 8 * 864e5);
+    const hist = {};
+    for (let i = 0; i < amcs.length; i += 3) await Promise.all(amcs.slice(i, i + 3).map(async (m) => {
+      const r = await via("amfi", `https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx?mf=${m}&tp=1&frmdt=${d2(from)}&todt=${d2(to)}`, (t) => {
+        const p = E.parseAmfiHist(t);
+        return Object.keys(p).length ? p : null;
+      }, 25e3);
+      if (r) {
+        rts.add(r.route);
+        Object.entries(r.v).forEach(([c, h]) => {
+          hist[c] = Object.assign(hist[c] || {}, h);
+        });
+      }
+    }));
+    codes.forEach((c) => {
+      if (hist[c]) navs[c] = Object.keys(hist[c]).sort().map((d) => [hist[c][d], d]);
+    });
+    const left = codes.filter((c) => !navs[c]);
+    if (left.length) {
+      const r = await via("amfi", "https://portal.amfiindia.com/spages/NAVAll.txt", (t) => {
+        const p = E.parseAmfi(t);
+        return Object.keys(p).length > 1e3 ? p : null;
+      }, 6e4);
+      if (r) {
+        rts.add(r.route);
+        left.forEach((c) => {
+          if (r.v[c]) navs[c] = [[r.v[c][0], E.dmyToIso(r.v[c][1])]];
+        });
+      }
+    }
+    return { navs, route: "AMFI \xB7 " + [...rts].join(", ") };
+  }
+  const MF_ISIN = {};
+  const isIso = (d) => /^\d{4}-\d\d-\d\d$/.test(d || "");
+  async function kuveraNav(c) {
+    const m = MF_ISIN[c];
+    if (!m) return null;
+    const isin = m[0];
+    let j = await getJ("https://api.kuvera.in/mf/api/v5/fund_schemes/" + encodeURIComponent(m[1]) + ".json", 12e3);
+    if (Array.isArray(j)) j = j[0];
+    if (!j || j.ISIN && j.ISIN !== isin || !j.nav || !(+j.nav.nav > 0) || !isIso(j.nav.date)) return null;
+    const l = [];
+    if (j.last_nav && +j.last_nav.nav > 0 && isIso(j.last_nav.date) && j.last_nav.date < j.nav.date) l.push([+j.last_nav.nav, j.last_nav.date]);
+    l.push([+j.nav.nav, j.nav.date]);
+    return l;
+  }
+  let amfiAllP = null;
+  function amfiAll() {
+    if (!amfiAllP) amfiAllP = fetchT("https://r.jina.ai/https://portal.amfiindia.com/spages/NAVAll.txt", 3e4).then((t) => {
+      const p = E.parseAmfi(t);
+      return Object.keys(p).length > 1e3 ? p : null;
+    }).catch(() => null);
+    return amfiAllP;
+  }
+  async function gMf(now) {
+    amfiAllP = null;
+    const codes = Object.keys(S.base.funds);
+    const navs = {}, srcs = [], from = {};
+    const iso = (ms) => new Date(ms + 198e5).toISOString().slice(0, 10);
+    const lastD = (c) => navs[c] && navs[c].length ? navs[c][navs[c].length - 1][1] : "";
+    const put = (c, l, src) => {
+      if (l && l.length && (!navs[c] || l[l.length - 1][1] > lastD(c) || l[l.length - 1][1] === lastD(c) && l.length > navs[c].length)) {
+        navs[c] = l;
+        from[c] = src;
+      }
+    };
+    await pool(codes, 5, async (c) => {
+      put(c, await kuveraNav(c), "kuvera");
+    });
+    if (codes.some((c) => from[c] === "kuvera")) srcs.push("Kuvera (AMFI)");
+    const need = codes.filter((c) => !navs[c]);
+    await pool(need, 4, async (c) => {
+      let l = [];
+      try {
+        l = E.parseMfapi(await getJ(`${LIVE.mf}${c}?startDate=${iso(Date.now() - 10 * 864e5)}&endDate=${iso(Date.now())}`, 8e3));
+      } catch (_) {
+      }
+      if (!l.length) {
+        try {
+          l = E.parseMfapi(await getJ(LIVE.mf + c, 12e3)).slice(-6);
+        } catch (_) {
+        }
+      }
+      put(c, l, "mfapi");
+    });
+    if (codes.some((c) => from[c] === "mfapi")) srcs.push("mfapi (AMFI)");
+    const left = codes.filter((c) => !navs[c]);
+    if (left.length && (S.settings.proxy || !Object.keys(navs).length)) {
+      try {
+        const r = await mfLegacy(left);
+        Object.entries(r.navs).forEach(([c, l]) => put(c, l, "amfi"));
+        if (Object.keys(r.navs).length) srcs.push(r.route);
+      } catch (_) {
+      }
+    }
+    const still = codes.filter((c) => !navs[c] || from[c] !== "kuvera" || lastD(c) <= E.dmyToIso(S.base.funds[c].navDate));
+    if (still.length) {
+      const p = await amfiAll();
+      if (p) still.forEach((c) => {
+        if (p[c]) put(c, [[p[c][0], E.dmyToIso(p[c][1])]], "amfi-reader");
+      });
+      if (still.some((c) => from[c] === "amfi-reader")) srcs.push("AMFI via reader");
+    }
+    const found = codes.filter((c) => navs[c] && navs[c].length);
+    if (!found.length) throw new Error("no NAVs");
+    let n = 0;
+    found.forEach((c) => {
+      const l = navs[c], f = S.base.funds[c], od = E.dmyToIso(f.navDate);
+      f.navHist = f.navHist || {};
+      l.forEach(([v, d]) => {
+        f.navHist[d] = v;
+      });
+      const [nv, nd] = l[l.length - 1];
+      if (!sane(nv, f.nav, 0.3)) return;
+      if (nd >= od) {
+        const i = l.map((x) => x[1]).lastIndexOf(nd);
+        const pv = i > 0 ? l[i - 1] : nd > od && od ? [f.nav, od] : null;
+        if (pv) {
+          f.prev = pv[0];
+          f.prevDate = isoToDmy(pv[1]);
+        }
+      }
+      if (nd > od || nd === od && nv !== f.nav) {
+        f.nav = nv;
+        f.navDate = isoToDmy(nd);
+        f.pxSrc = "amfi";
+        n++;
+      }
+    });
+    rfPut("mf", { at: now, asof: mfStampDate(), err: null, txt: `${n} newer \xB7 ${found.length}/${codes.length} found \xB7 ${srcs.join(" + ")} \xB7 ${mfDateSummary()}` });
+  }
+  function mfDates() {
+    return Object.values(S.base.funds).map((f) => E.dmyToIso(f.navDate)).filter(isIso);
+  }
+  function mfStampDate() {
+    const ds = mfDates();
+    if (!ds.length) return "";
+    const cnt = {};
+    ds.forEach((d) => {
+      cnt[d] = (cnt[d] || 0) + 1;
+    });
+    let best = "", bc = 0;
+    Object.keys(cnt).sort().forEach((d) => {
+      if (cnt[d] >= bc) {
+        bc = cnt[d];
+        best = d;
+      }
+    });
+    return best;
+  }
+  function mfDateSummary() {
+    const cnt = {};
+    mfDates().forEach((d) => {
+      cnt[d] = (cnt[d] || 0) + 1;
+    });
+    return Object.keys(cnt).sort().reverse().map((d) => `${cnt[d]} on ${fmtDay(d)}`).join(", ");
+  }
+  function parseTrust(txt) {
+    const want = { SM008001: "e", SM008002: "c", SM008003: "g" }, nav = {}, dates = /* @__PURE__ */ new Set();
+    String(txt || "").split(/\r?\n/).forEach((ln) => {
+      const p = ln.split("	");
+      if (p.length >= 6 && want[p[3].trim()] && isIso(p[1].trim()) && +p[5] > 0) {
+        nav[want[p[3].trim()]] = +p[5];
+        dates.add(p[1].trim());
+      }
+    });
+    return Object.keys(nav).length === 3 && dates.size === 1 ? { date: [...dates][0], nav } : null;
+  }
+  async function gNps(now) {
+    const nps = S.base.ret && S.base.ret.nps;
+    if (!nps) return;
+    const got = {};
+    let date = "";
+    await pool(Object.keys(NPS_CODES), 3, async (k) => {
+      const p = E.parseNps(await getJ(LIVE.nps + NPS_CODES[k], 12e3));
+      if (p && p.code === NPS_CODES[k] && sane(p.nav, nps.nav[k], 0.1)) {
+        got[k] = p;
+        if (p.date > date) date = p.date;
+      }
+    });
+    const ks = Object.keys(got);
+    if (ks.length < 3) {
+      try {
+        const t = parseTrust(await fetchT("https://r.jina.ai/https://npstrust.org.in/nav-report-excel", 2e4));
+        if (t && (!S.base.asOf.nps || t.date >= S.base.asOf.nps) && ["e", "c", "g"].every((k) => sane(t.nav[k], nps.nav[k], 0.1))) {
+          ["e", "c", "g"].forEach((k) => {
+            nps.nav[k] = t.nav[k];
+          });
+          S.base.asOf.nps = t.date;
+          rfPut("nps", { at: now, asof: t.date, err: null, txt: `E ${t.nav.e} \xB7 C ${t.nav.c} \xB7 G ${t.nav.g} \xB7 NPS Trust file` });
+          return;
+        }
+      } catch (_) {
+      }
+      throw new Error("NPS incomplete");
+    }
+    const same = ks.every((k) => got[k].date === got[ks[0]].date);
+    if (!same) throw new Error("NPS dates differ");
+    if (!S.base.asOf.nps || date >= S.base.asOf.nps) {
+      ks.forEach((k) => {
+        nps.nav[k] = got[k].nav;
+      });
+      S.base.asOf.nps = date;
+    }
+    let src = "NPS Trust via npsnav.in";
+    try {
+      const t = parseTrust(await fetchT("https://r.jina.ai/https://npstrust.org.in/nav-report-excel", 2e4));
+      if (t && t.date > date && t.date > (S.base.asOf.nps || "") && ["e", "c", "g"].every((k) => sane(t.nav[k], nps.nav[k], 0.1))) {
+        ["e", "c", "g"].forEach((k) => {
+          nps.nav[k] = t.nav[k];
+          got[k] = { nav: t.nav[k] };
+        });
+        date = t.date;
+        S.base.asOf.nps = date;
+        src = "NPS Trust file";
+      }
+    } catch (_) {
+    }
+    rfPut("nps", { at: now, asof: date, err: null, txt: `E ${got.e.nav} \xB7 C ${got.c.nav} \xB7 G ${got.g.nav} \xB7 ${src}` });
+  }
+  const GFN = { in: gIn, us: gUs, mf: gMf, nps: gNps };
+  async function refresh(opt) {
+    opt = opt || {};
+    const silent = !!opt.silent, groups = (opt.groups || GROUPS).filter((g) => GFN[g]);
+    if (U.busy || !S || !M) return;
+    U.busy = true;
+    Object.keys(bad).forEach((k) => delete bad[k]);
+    if (!silent) render();
+    else paintStamp();
+    const res = {};
+    for (const g of groups) {
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      try {
+        recompute();
+        await GFN[g](now);
+        res[g] = true;
+      } catch (e) {
+        res[g] = false;
+        rfPut(g, { tried: now, err: navigator.onLine === false ? "offline" : String(e && e.message || e) });
+      }
+      rfPut(g, { tried: now });
+    }
+    U.busy = false;
+    recompute();
+    try {
+      await save();
+    } catch (_) {
+    }
+    if (silent && (typing() || U.tab === "trade")) paintStamp();
+    else render();
+    return res;
+  }
+  const typing = () => {
+    const a = document.activeElement;
+    return !!(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName));
+  };
+  function stampParts() {
+    const parts = [];
+    const rin = rfOf("in"), rus = rfOf("us"), rmf = rfOf("mf"), rnp = rfOf("nps");
+    const bad_ = GROUPS.filter((g) => rfOf(g).err);
+    parts.push("NSE " + (rin.asof ? fmtIST(rin.asof) : S.base.asOf.in.replace(/^Day's (change|gain), /, "").replace(/ \(.*/, "")));
+    parts.push("US " + (rus.asof ? fmtDay(rus.asof) + (rus.st ? " " + rus.st : "") : S.base.asOf.us.replace(/ \d\d:\d\d.*/, "")));
+    const mfd = mfStampDate();
+    parts.push("MF " + (mfd ? fmtDay(mfd) : rmf.asof ? fmtDay(rmf.asof) : S.base.asOf.mf.replace(/ 20\d\d/, "")));
+    parts.push("NPS " + fmtDay(S.base.asOf.nps));
+    return { text: parts.join(" \xB7 "), bad: bad_ };
+  }
+  function stampHtml() {
+    if (!S || !S.base || !S.base.asOf) return "";
+    const p = stampParts(), rin = rfOf("in");
+    const live = E.nseOpen(Date.now()) && rin.at && Date.now() - Date.parse(rin.at) < 15 * 6e4 && !rin.err;
+    const off = p.bad.length ? `<span class="off">${navigator.onLine === false ? "Offline" : "Refresh failed for " + p.bad.map((g) => ({ in: "NSE", us: "US", mf: "MF", nps: "NPS" })[g]).join(", ")} \xB7 showing last saved prices</span>` : "";
+    return `<div class="stamp" id="stamp"><span>${live ? '<b class="dot"></b>' : ""}Prices as of ${esc(p.text)}</span>${off}</div>`;
+  }
+  function paintStamp() {
+    try {
+      const el = $("#stamp");
+      if (el) el.outerHTML = stampHtml();
+      const b = $("#rfbtn");
+      if (b) {
+        b.disabled = !!U.busy;
+        b.classList.toggle("spin", !!U.busy);
+      }
+    } catch (_) {
+    }
+  }
+  function dueGroups(now) {
+    const out = [], st = S && S.settings;
+    if (!S || !M || st && st.live === false) return out;
+    const age = (g) => {
+      const t = Date.parse(rfOf(g).tried || rfOf(g).at || 0);
+      return t ? now - t : Infinity;
+    };
+    const nse = E.nseOpen(now), us = E.usOpen(now);
+    if (age("in") > (nse ? 5 * 6e4 : 3 * 36e5)) out.push("in");
+    if (age("us") > (us ? 5 * 6e4 : 3 * 36e5)) out.push("us");
+    if (age("mf") > 36e5) out.push("mf");
+    if (age("nps") > 36e5) out.push("nps");
+    return out;
+  }
+  function autoTick(force) {
+    try {
+      if (!S || !M || U.busy) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden" && !force) return;
+      if (navigator.onLine === false) {
+        paintStamp();
+        return;
+      }
+      const g = dueGroups(Date.now());
+      if (g.length) refresh({ silent: true, groups: g });
+    } catch (_) {
+    }
+  }
+  function banner() {
+    let h = "";
+    try {
+      if (M && M.errors && Object.keys(M.errors).length) h += `<div class="err">${Object.keys(M.errors).length} transaction(s) could not be applied</div>`;
+    } catch (_) {
+    }
+    if (U.msg) h += `<div class="${U.msg.k === "err" ? "err" : U.msg.k}" id="${U.msg.k === "err" ? "boot-err" : ""}">${esc(U.msg.t)}</div>`;
+    return h;
+  }
+  function showFatal(err) {
+    const msg = err && err.message ? err.message : String(err || "Unknown error");
+    try {
+      U.msg = { t: "App error: " + msg, k: "err" };
+    } catch (_) {
+    }
+    try {
+      const app = $("#app"), nav = $("nav");
+      if (app) app.innerHTML = '<div class="top"><h1>Portfolio</h1></div><div class="err" id="boot-err">App error: ' + esc(msg) + '</div><div class="empty">The book could not be shown. Your trades are still kept if storage is working. Reopen the file, or use Data \u2192 Import a backup.</div>';
+      if (nav) nav.innerHTML = navB("dash", "Home") + navB("hold", "Holdings") + navB("trade", "Trade") + navB("rpl", "Realised") + navB("data", "Data");
+    } catch (e2) {
+      try {
+        document.body.insertAdjacentHTML("afterbegin", '<div class="err" id="boot-err">App error: ' + esc(msg) + "</div>");
+      } catch (_) {
+      }
+    }
+  }
+  function render() {
+    try {
+      renderMain();
+    } catch (e) {
+      showFatal(e);
+    }
+  }
+  function renderMain() {
+    const app = $("#app");
+    captureTradeDraft();
+    if (!S || !M) {
+      app.innerHTML = `<div class="top"><h1>Portfolio</h1></div>${banner()}<div class="panel"><div class="empty">No portfolio on this phone yet. Tap Import backup and choose the backup file you exported from your existing copy (Data tab, Export). Nothing is uploaded; the book stays on this phone.</div><div class="btns"><label class="btn">Import backup<input type="file" accept="application/json,.json" data-a="import" style="display:none"></label></div></div>`;
+      if ($("nav")) $("nav").innerHTML = navB("dash", "Home") + navB("hold", "Holdings") + navB("trade", "Trade") + navB("rpl", "Realised") + navB("data", "Data");
+      return;
+    }
+    const sy = window.scrollY;
+    const title = { dash: "Portfolio", hold: "Holdings", rpl: "Realised gains", trade: U.tSide === "buy" ? "Add buy" : "Add sell", data: "Data" }[U.tab];
+    const view = U.tab === "dash" ? vDash() : U.tab === "hold" ? vHold() : U.tab === "rpl" ? vRpl() : U.tab === "trade" ? vTrade() : vData();
+    const rb = `<button class="rf${U.busy ? " spin" : ""}" id="rfbtn" data-a="refresh" aria-label="Refresh prices"${U.busy ? " disabled" : ""}>\u21BB</button>`;
+    const path = U.tab === "hold" || U.tab === "rpl" ? filterPath() : "";
+    app.innerHTML = `<div class="top"><div class="top-l"><h1>${title}</h1>${path ? `<div class="fpath" id="fpath">${esc(path)}</div>` : ""}</div><span class="sub">${esc(E.todayISO() === M.today ? fd(M.today) : "")}</span>${rb}</div>${U.tab === "dash" || U.tab === "hold" || U.tab === "data" ? stampHtml() : ""}${banner()}${view}`;
+    $("nav").innerHTML = navB("dash", "Home") + navB("hold", "Holdings") + navB("trade", "Trade") + navB("rpl", "Realised") + navB("data", "Data");
+    U.msg = null;
+    window.scrollTo(0, sy);
+    const tf = document.querySelector("form[data-form=trade]");
+    if (tf) {
+      preview(tf);
+      mfNavKick(false);
+    }
+  }
+  document.addEventListener("click", async (ev) => {
+    const el = ev.target.closest("[data-a]");
+    if (!el || el.tagName === "INPUT") return;
+    const a = el.dataset.a, k = el.dataset.k;
+    if (a === "tab") {
+      U.tab = k;
+      U.panel = "";
+      U.clbl = "";
+      U.oth = "";
+      window.scrollTo(0, 0);
+    } else if (a === "panel") U.panel = U.panel === k ? "" : k;
+    else if (a === "mkt") {
+      U.mkt = U.mkt === k ? "" : k;
+      if (U.mkt !== "in") U.cat = "";
+      U.panel = "";
+      U.clbl = "";
+      U.oth = "";
+    } else if (a === "cat") {
+      U.cat = U.cat === k ? "" : k;
+      U.panel = "";
+      U.clbl = "";
+      U.oth = "";
+    } else if (a === "acc") {
+      accTap(U.on, k);
+      U.panel = "";
+      U.clbl = "";
+      U.oth = "";
+    } else if (a === "accall") {
+      accAll(U.on);
+      U.panel = "";
+      U.clbl = "";
+      U.oth = "";
+    } else if (a === "hsort") {
+      const view = (el.closest(".hsort") || { dataset: {} }).dataset.view || hView, e = hEff(view);
+      if (!hFields(view).includes(k)) return;
+      if (e.k === k) {
+        U.hSort = k;
+        U.hDir = e.d === "asc" ? "desc" : "asc";
+      } else {
+        U.hSort = k;
+        U.hDir = hDefDir(k);
+      }
+      hSortSave();
+    } else if (a === "hsortdir") {
+      const view = (el.closest(".hsort") || { dataset: {} }).dataset.view || hView, e = hEff(view);
+      U.hSort = e.k;
+      U.hDir = e.d === "asc" ? "desc" : "asc";
+      hSortSave();
+    } else if (a === "goh") {
+      U.tab = "hold";
+      if (k === "gold" || k === "in") {
+        U.mkt = "in";
+        U.cat = "in";
+      } else if (k === "mf") {
+        U.mkt = "in";
+        U.cat = "mf";
+      } else if (k === "us") {
+        U.mkt = "us";
+        U.cat = "";
+      } else if (k === "fd") {
+        U.mkt = "debt";
+        U.cat = "";
+      } else {
+        U.mkt = "ret";
+        U.cat = "";
+      }
+      U.panel = "";
+      U.clbl = "";
+      U.oth = "";
+    } else if (a === "slab") {
+      slabSet(k);
+      save();
+    } else if (a === "tkind") {
+      U.tKind = k;
+      U.edit = null;
+      U.pre = null;
+      U.tdraft = null;
+    } else if (a === "tside") {
+      U.tSide = k;
+      U.pre = null;
+      U.tdraft = null;
+    } else if (a === "pre") {
+      const [kind, side, key] = k.split("|");
+      U.tab = "trade";
+      U.tKind = kind;
+      U.tSide = side;
+      U.edit = null;
+      U.pre = kind === "in" ? { name: key, acc: side === "sell" ? Object.keys(M.inH[key] ? M.inH[key].accs : {})[0] || "" : "" } : kind === "mf" ? { code: key } : { tk: key };
+      window.scrollTo(0, 0);
+    } else if (a === "editTx") {
+      const x = S.txns.find((t) => t.id === k);
+      if (!x) return;
+      U.tab = "trade";
+      U.tKind = x.kind;
+      U.tSide = x.side;
+      U.edit = k;
+      U.pre = null;
+      window.scrollTo(0, 0);
+    } else if (a === "cancelEdit") {
+      U.edit = null;
+      U.tdraft = null;
+    } else if (a === "delTx") {
+      if (!confirm("Delete this transaction?")) return;
+      S.txns = S.txns.filter((t) => t.id !== k);
+      if (U.edit === k) U.edit = null;
+      recompute();
+      await save();
+      U.msg = { t: "Deleted", k: "ok" };
+    } else if (a === "export") return doExport();
+    else if (a === "share") return doShare();
+    else if (a === "refresh") {
+      const p = refresh();
+      mfNavKick(true);
+      return p;
+    } else if (a === "install") {
+      if (U.install) {
+        U.install.prompt();
+        U.install = null;
+      }
+    } else if (a === "clbl") {
+      const expandable = el.dataset.expand === "1";
+      const stemOf = (key) => key.replace(/:([^:]+)$/, "-$1");
+      if (expandable) {
+        const stem = stemOf(k);
+        const open = U.oth === k || !!(U.oth && (U.oth === stem || U.oth.startsWith(stem + ":") || U.oth.startsWith(stem + "-")));
+        U.oth = open ? "" : k;
+        U.clbl = U.oth ? k : "";
+      } else {
+        U.clbl = U.clbl === k ? "" : k;
+      }
+    } else if (a === "othx") {
+      U.oth = el.dataset.parent || "";
+      U.clbl = U.oth || "";
+    } else if (a === "reset") {
+      if (!confirm("Replace everything on this phone with the pre-loaded book? Your app transactions will be removed.")) return;
+      const keep = S.meta.lastExport;
+      S = fresh(SEED);
+      S.meta.lastExport = keep;
+      recompute();
+      await save();
+      U.msg = { t: "Reset done", k: "ok" };
+    } else return;
+    render();
+  });
+  document.addEventListener("change", (ev) => {
+    const el = ev.target;
+    if (el.dataset && el.dataset.a === "import" && el.files && el.files[0]) doImport(el.files[0]);
+  });
+  document.addEventListener("input", (ev) => {
+    const f = ev.target.closest("form[data-form=trade]");
+    if (f) {
+      mfFormInput(ev.target);
+      preview(f);
+    }
+  });
+  document.addEventListener("change", (ev) => {
+    const f = ev.target.closest && ev.target.closest("form[data-form=trade]");
+    if (f && ev.target.tagName === "SELECT") {
+      mfFormInput(ev.target);
+      preview(f);
+    }
+  });
+  document.addEventListener("submit", async (ev) => {
+    const f = ev.target;
+    ev.preventDefault();
+    const t = f.dataset.form;
+    if (t === "trade") return submitTrade(f);
+    if (t === "px") {
+      const p = +new FormData(f).get("p");
+      if (!(p > 0)) return;
+      const k = f.dataset.kind, key = f.dataset.key, now = (/* @__PURE__ */ new Date()).toISOString();
+      if (k === "in") Object.assign(S.base.stocks[key], { price: p, pxAt: now, pxSrc: "manual" });
+      if (k === "mf") Object.assign(S.base.funds[key], { nav: p, pxSrc: "manual" });
+      if (k === "us") Object.assign(S.base.us[key], { price: p, pxAt: now, pxSrc: "manual" });
+      recompute();
+      await save();
+      toast("Price saved");
+    }
+    if (t === "nps") {
+      const d = Object.fromEntries(new FormData(f).entries());
+      ["e", "c", "g"].forEach((x) => {
+        if (+d[x] > 0) S.base.ret.nps.nav[x] = +d[x];
+      });
+      recompute();
+      await save();
+      toast("NAVs saved");
+    }
+    if (t === "set") {
+      const d = Object.fromEntries(new FormData(f).entries());
+      S.settings = { ...S.settings, brokerage: +d.brokerage || 0, dp: +d.dp || 0, slab: slabOk(d.slab) ? +d.slab : 20, sur: +d.sur || 0, proxy: (d.proxy || "").trim(), live: !!d.live };
+      slabSet(S.settings.slab);
+      recompute();
+      await save();
+      toast("Settings saved");
+    }
+  });
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    U.install = e;
+    if (S && U.tab === "data") render();
+  });
+  function ownTxns(tx) {
+    return (tx || []).filter((t) => t && !String(t.id || "").startsWith("seed-"));
+  }
+  const CLEANUP_KEY = "cleanup7Dec2026FundBuys";
+  const CLEANUP_CODES = [];
+  function cleanupDup7Dec(stored) {
+    if (!S) return false;
+    if (!S.meta) S.meta = {};
+    if (S.meta[CLEANUP_KEY]) return false;
+    const done = {};
+    const removed = [];
+    S.txns = (S.txns || []).filter((x) => {
+      if (!x || String(x.id || "").startsWith("seed-")) return true;
+      const code = String(x.code);
+      const amt = x.amount != null && x.amount !== "" ? +x.amount : NaN;
+      if (x.kind === "mf" && x.side === "buy" && x.date === "2026-12-07" && CLEANUP_CODES.includes(code) && !done[code] && Math.abs(amt - 1e3) <= 1) {
+        done[code] = true;
+        removed.push({ id: x.id, code, date: x.date, amount: x.amount });
+        return false;
+      }
+      return true;
+    });
+    if (stored) S.meta[CLEANUP_KEY] = { at: (/* @__PURE__ */ new Date()).toISOString(), removed };
+    return removed.length > 0;
+  }
+  function sanitize(st) {
+    if (!st || !st.base || !st.base.stocks || !st.base.lots) return null;
+    st.settings = { ...DEF_SET, ...st.settings || {} };
+    st.meta = st.meta || { created: (/* @__PURE__ */ new Date()).toISOString() };
+    if (!st.meta.refresh) st.meta.refresh = {};
+    if (!Array.isArray(st.txns)) st.txns = [];
+    if (!st.base.accts || !st.base.accts.length) st.base.accts = SEED && SEED.accts ? SEED.accts.slice() : [];
+    if (!st.base.asOf) st.base.asOf = SEED && SEED.asOf ? SEED.asOf : {};
+    return st;
+  }
+  function adopt(st) {
+    const keep = ownTxns(st && st.txns);
+    const cleaned = sanitize(st);
+    if (!cleaned) return false;
+    S = cleaned;
+    if (SEED && (S.base.built || "") < (SEED.built || "")) {
+      try {
+        const b = JSON.parse(JSON.stringify(SEED));
+        delete b.txns;
+        S.base = b;
+        S.meta.refresh = {};
+        S.txns = keep.concat((SEED.txns || []).map((t) => Object.assign({}, t)));
+        U.msg = { t: "Book updated to the latest snapshot", k: "ok" };
+      } catch (e) {
+        try {
+          S.base = fresh(SEED).base;
+          S.txns = keep.concat((SEED.txns || []).map((t) => Object.assign({}, t)));
+        } catch (_) {
+          S.txns = keep;
+        }
+        U.msg = { t: "Stored book could not be upgraded; showing the file snapshot and keeping your trades. " + (e && e.message || e), k: "err" };
+      }
+    }
+    return true;
+  }
+  function bootFromSeed() {
+    if (!SEED) return false;
+    S = fresh(SEED);
+    return recompute();
+  }
+  window.PFAPP = { get S() {
+    return S;
+  }, get M() {
+    return M;
+  }, dash, refresh, dueGroups, autoTick, stampHtml, render, U, setNow: (d) => {
+    try {
+      M = E.compute(S, d);
+    } catch (e) {
+      M = null;
+    }
+  } };
+  try {
+    window.addEventListener("error", (ev) => {
+      try {
+        if (!document.querySelector("#app h1")) showFatal(ev.error || ev.message);
+      } catch (_) {
+      }
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      try {
+        if (!document.querySelector("#app h1")) showFatal(ev.reason);
+      } catch (_) {
+      }
+    });
+  } catch (_) {
+  }
+  try {
+    hSortLoad();
+  } catch (_) {
+  }
+  try {
+    slabLoad();
+  } catch (_) {
+  }
+  try {
+    if (SEED) bootFromSeed();
+    render();
+  } catch (e) {
+    showFatal(e);
+  }
+  (async function init() {
+    try {
+      const st = await load();
+      if (st && st.base) {
+        try {
+          adopt(st);
+        } catch (e) {
+          const keep = ownTxns(st.txns);
+          bootFromSeed();
+          if (S) S.txns = keep.concat((S.txns || []).filter((t) => String(t.id || "").startsWith("seed-")));
+          U.msg = { t: "Stored data was only partly readable; showing the file snapshot and keeping your trades. " + (e && e.message || e), k: "err" };
+        }
+        if (st.mkt === "all" || st.ui && st.ui.mkt === "all" && !st.ui.v) U.mkt = "";
+        try {
+          cleanupDup7Dec(true);
+        } catch (_) {
+        }
+        try {
+          slabLoad();
+        } catch (_) {
+        }
+        recompute();
+        try {
+          await save();
+        } catch (_) {
+        }
+        render();
+      } else if (SEED && !S) {
+        bootFromSeed();
+        try {
+          slabLoad();
+        } catch (_) {
+        }
+        try {
+          cleanupDup7Dec(true);
+        } catch (_) {
+        }
+        try {
+          await save();
+        } catch (_) {
+        }
+        render();
+      } else if (S) {
+        try {
+          slabLoad();
+        } catch (_) {
+        }
+        try {
+          cleanupDup7Dec(!loadFailed);
+        } catch (_) {
+        }
+        try {
+          await save();
+        } catch (_) {
+        }
+      }
+    } catch (e) {
+      if (!document.querySelector("#app h1")) {
+        try {
+          if (!S) bootFromSeed();
+          render();
+        } catch (e2) {
+          showFatal(e2);
+        }
+        if (!document.querySelector("#app h1")) showFatal(e);
+      }
+    }
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    } catch (_) {
+    }
+    try {
+      if ("serviceWorker" in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href) && document.documentElement.dataset.sw === "1") navigator.serviceWorker.register("./sw.js").catch(() => {
+      });
+    } catch (_) {
+    }
+    document.documentElement.dataset.ready = "1";
+    try {
+      setTimeout(() => autoTick(true), 300);
+      setInterval(() => autoTick(false), 6e4);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") autoTick(false);
+      });
+      window.addEventListener("online", () => autoTick(false));
+      window.addEventListener("offline", () => paintStamp());
+    } catch (_) {
+    }
+  })();
+})();
+</script>
+</body>
+</html>
