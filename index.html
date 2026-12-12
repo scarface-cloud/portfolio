@@ -293,7 +293,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
             }
             inLots = inLots.filter((l) => l.qty > 1e-9);
           }
-          if (x.price > 0 && (!st.pxAt || x.date >= st.pxAt) && st.added) st.price = +x.price;
+          if (x.price > 0 && !st.pxSrc && (!st.pxAt || x.date >= st.pxAt) && st.added) st.price = +x.price;
         } else if (x.kind === "mf") {
           const f = funds[x.code];
           if (!f) {
@@ -1779,6 +1779,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     U.tdraft = null;
     recompute();
     await save();
+    if (x.kind === "in" && S.base.stocks[x.name] && S.base.stocks[x.name].added && !S.base.stocks[x.name].mc) resolveMcSoon(S.base.stocks[x.name]);
     U.panel = "tx:" + x.id;
     toast(wasEdit ? "Saved" : x.side === "buy" ? "Buy recorded" : "Sell recorded");
   }
@@ -1966,17 +1967,82 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     S.meta.refresh[k] = Object.assign({}, S.meta.refresh[k], o);
   }
   const sane = (nv, old, lim) => !(old > 0) || nv / old > 1 - lim && nv / old < 1 + lim;
+  LIVE.mcSug = "https://www.moneycontrol.com/mccode/common/autosuggestion_solr.php?classic=true&type=1&format=json&query=";
+  const symOfStock = (s) => String(s.sym || "").trim().toUpperCase() || (/^[A-Z0-9&\-]{1,20}$/.test(String(s.name || "").trim().toUpperCase()) ? String(s.name).trim().toUpperCase() : "");
+  function sugSymbols(x) {
+    const m = /<span>(.*?)<\/span>/.exec(String(x && x.pdt_dis_nm || ""));
+    return m ? m[1].replace(/&amp;/g, "&").split(",").map((v) => v.trim().toUpperCase()) : [];
+  }
+  async function feedQuote(sc, exch) {
+    try {
+      const p = E.parseMc(await getJ((exch === "BSE" ? LIVE.mcBse : LIVE.mc) + encodeURIComponent(sc), 1e4));
+      return p ? Object.assign(p, { raw: null }) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  async function resolveMc(s) {
+    if (s.mc) return true;
+    const sym = symOfStock(s);
+    if (!sym) return false;
+    let list = null;
+    try {
+      list = await getJ(LIVE.mcSug + encodeURIComponent(sym), 1e4);
+    } catch (_) {
+      list = null;
+    }
+    if (!Array.isArray(list)) return false;
+    const ids = [...new Set(list.filter((x) => x && x.sc_id && sugSymbols(x).includes(sym)).map((x) => String(x.sc_id)))].slice(0, 4);
+    for (const sc of ids) {
+      const pn = await feedQuote(sc, "NSE");
+      if (pn && pn.sym === sym) {
+        s.mc = sc;
+        if (!s.sym) s.sym = sym;
+        if (s.exch === "BSE") delete s.exch;
+        return true;
+      }
+      const pb = await feedQuote(sc, "BSE");
+      if (pb && pb.sym === sym) {
+        s.mc = sc;
+        s.exch = "BSE";
+        if (!s.sym) s.sym = sym;
+        return true;
+      }
+    }
+    return false;
+  }
+  const mcPending = {};
+  function resolveMcSoon(s) {
+    if (!s || s.mc || mcPending[s.name]) return;
+    mcPending[s.name] = true;
+    resolveMc(s).then(async (ok) => {
+      if (ok) {
+        try {
+          await save();
+        } catch (_) {
+        }
+      }
+    }).catch(() => {
+    }).then(() => {
+      delete mcPending[s.name];
+    });
+  }
   async function gIn(now) {
-    const list = Object.values(S.base.stocks).filter((s) => !s.dead && !s.unlisted && s.sym && M.inH[s.name]);
+    recompute();
+    const list = Object.values(S.base.stocks).filter((s) => !s.dead && !s.unlisted && M.inH[s.name] && (s.sym || symOfStock(s)));
+    await pool(list.filter((s) => !s.mc && !mcPending[s.name]), 3, async (s) => {
+      await resolveMc(s);
+    });
     let n = 0, skipped = 0, latest = "", src = "Moneycontrol";
-    const done = /* @__PURE__ */ new Set();
+    const done = /* @__PURE__ */ new Set(), jumps = /* @__PURE__ */ new Set();
     const todo = list.filter((s) => s.mc);
-    const ytk = (s) => s.sym + (s.exch === "BSE" ? ".BO" : ".NS");
+    const ytk = (s) => (s.sym || symOfStock(s)) + (s.exch === "BSE" ? ".BO" : ".NS");
     await pool(todo, 6, async (s) => {
       const p = E.parseMc(await getJ((s.exch === "BSE" ? LIVE.mcBse : LIVE.mc) + s.mc, 1e4));
       if (!p || p.sym && p.sym !== s.sym) throw new Error("bad quote");
       if (!sane(p.price, s.price, 0.4)) {
         skipped++;
+        jumps.add(s.name);
         return;
       }
       if (s.pxAt && p.at && Date.parse(p.at) < Date.parse(s.pxAt)) return;
@@ -1988,28 +2054,37 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       done.add(s.name);
       if (p.at && p.at > latest) latest = p.at;
     });
-    if (n < Math.ceil(list.length / 2)) {
-      const miss = list.filter((s) => !done.has(s.name));
+    const miss = list.filter((s) => !done.has(s.name) && !jumps.has(s.name));
+    let yTried = false;
+    if (miss.length) {
+      yTried = true;
       const { out, routes } = await yahoo("yahoo", miss.map(ytk));
       let m = 0;
       miss.forEach((s) => {
         const p = out[ytk(s)];
-        if (p) {
+        if (p && sane(p.price, s.price, 0.4)) {
           s.price = p.price;
           if (p.prev) s.prev = p.prev;
           s.pxAt = now;
           s.pxSrc = "yahoo";
           m++;
+          done.add(s.name);
+        } else if (p) {
+          skipped++;
+          jumps.add(s.name);
         }
       });
       if (m) {
         n += m;
-        src = "Yahoo \xB7 " + routes.join(", ");
+        src = n - m ? src + " + Yahoo \xB7 " + routes.join(", ") : "Yahoo \xB7 " + routes.join(", ");
         latest = latest || now;
       }
     }
     if (!n) throw new Error("no NSE prices");
-    rfPut("in", { at: now, asof: latest || now, err: null, txt: `${n}/${list.length} updated \xB7 ${src}${skipped ? ` \xB7 ${skipped} skipped (big jump)` : ""}${n < list.length ? " \xB7 rest kept" : ""}` });
+    const unpriced = list.filter((s) => !s.pxSrc);
+    const label = (s) => s.sym || s.name;
+    const why = (s) => jumps.has(s.name) ? " (over 40% from its saved price)" : !s.mc ? " (Moneycontrol code not found)" : "";
+    rfPut("in", { at: now, asof: latest || now, err: null, txt: `${n}/${list.length} updated \xB7 ${src}${skipped ? ` \xB7 ${skipped} skipped (big jump)` : ""}${n < list.length ? " \xB7 rest kept" : ""}${unpriced.length ? ` \xB7 no live price yet: ${unpriced.map((s) => label(s) + why(s)).join(", ")}` : ""}` });
   }
   async function gUs(now) {
     const tks = Object.keys(M.usH);
@@ -2073,7 +2148,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     }
     if (!n && !fx) throw new Error("no US prices");
     const lbl = status === "REG_MKT" ? "live" : status === "POST_MKT" || status === "PRE_MKT" || status === "CLOSED" ? "close" : "";
-    rfPut("us", { at: now, asof: date || now, st: lbl, fxAt: fx ? now : rfOf("us").fxAt, err: null, txt: `${n}/${tks.length} updated \xB7 FX ${fx ? fx : "kept " + S.base.fx} \xB7 ${src}${n < tks.length ? " \xB7 rest kept" : ""}` });
+    const unpricedUs = tks.filter((t) => !S.base.us[t].pxSrc);
+    rfPut("us", { at: now, asof: date || now, st: lbl, fxAt: fx ? now : rfOf("us").fxAt, err: null, txt: `${n}/${tks.length} updated \xB7 FX ${fx ? fx : "kept " + S.base.fx} \xB7 ${src}${n < tks.length ? " \xB7 rest kept" : ""}${unpricedUs.length ? ` \xB7 no live price yet: ${unpricedUs.join(", ")}` : ""}` });
   }
   async function mfLegacy(codes) {
     const navs = {}, rts = /* @__PURE__ */ new Set();
