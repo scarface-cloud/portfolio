@@ -3251,7 +3251,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || "");
     return m ? `${+m[3]} ${MON[+m[2] - 1]}` : d || "";
   };
-  const lotDesc = (k, l) => k === "us" ? `${l.tk} ${q(l.qty)} @ $${num(l.px, 2)}` : k === "mf" ? `fund ${l.code} ${rs(l.cost, 2)}` : `${l.name} ${q(l.qty)} @ \u20B9${num(l.trade_price != null ? l.trade_price : l.px, 2)}${l.acc ? " (" + l.acc + ")" : ""}`;
+  const lotDesc = (k, l) => k === "us" ? `${l.tk} ${q(l.qty)} @ $${num(l.trade_price != null ? l.trade_price : l.px, 2)}` : k === "mf" ? `fund ${l.code} ${rs(l.cost, 2)}` : `${l.name} ${q(l.qty)} @ \u20B9${num(l.trade_price != null ? l.trade_price : l.px, 2)}${l.acc ? " (" + l.acc + ")" : ""}`;
   const txDesc = (x) => x.kind === "us" ? `${x.tk} ${q(x.qty)} @ $${num(x.price, 2)}` : x.kind === "mf" ? `${(S.base.funds[x.code] || {}).short || "fund " + x.code} ${x.amount ? rs(x.amount, 2) : x.units + " u"}` : `${x.name} ${q(x.qty)} @ \u20B9${num(x.price, 2)}${x.acc ? " (" + x.acc + ")" : ""}`;
   function findLot(k, m) {
     const arr = S.base[LOTK[k]] || [];
