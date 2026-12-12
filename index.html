@@ -152,6 +152,14 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 
 /* New-regime slab selector (11 Dec 2026) */
 .slabch{margin:6px 0 2px}
+
+/* stock suggestions on the Trade form (12 Dec 2026) */
+.sugw{position:relative}
+.sug{background:var(--card2);border:1px solid var(--bd);border-radius:10px;margin-top:4px;max-height:290px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.sug .sugi{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--bd);color:var(--tx);padding:12px 10px;font-size:15px;min-height:44px}
+.sug .sugi:last-child{border-bottom:0}
+.sug .sugi:active{background:var(--card)}
+.sug .sy{color:var(--tx2);font-size:13px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -758,7 +766,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     return { v: 1, base: b, txns: tx, settings: { ...DEF_SET }, meta: { created: (/* @__PURE__ */ new Date()).toISOString(), lastExport: null, refresh: {} } };
   }
   let S = null, M = null;
-  const U = { tab: "dash", mkt: "", cat: "", on: {}, panel: "", hSort: "val", hDir: "desc", tKind: "in", tSide: "buy", edit: null, msg: null, busy: false, install: null, rSec: "", clbl: "", oth: "" };
+  const U = { tab: "dash", mkt: "all", cat: "", on: {}, panel: "", hSort: "val", hDir: "desc", tKind: "in", tSide: "buy", edit: null, msg: null, busy: false, install: null, rSec: "", clbl: "", oth: "" };
   const ACC = () => S.base.accts;
   const syncOn = () => {
     try {
@@ -1604,6 +1612,251 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     NVS.res = { r, src };
     mfApply(f2, code, date, r, src);
   }
+  const stockBySym = (sym) => {
+    const u = String(sym || "").trim().toUpperCase();
+    if (!u) return null;
+    return Object.keys(S.base.stocks).find((n) => String(S.base.stocks[n].sym || "").toUpperCase() === u && !S.base.stocks[n].dead) || Object.keys(S.base.stocks).find((n) => String(S.base.stocks[n].sym || "").toUpperCase() === u) || null;
+  };
+  const sugCache = {};
+  async function mcSuggestList(qs) {
+    const key = qs.toLowerCase();
+    if (sugCache[key]) return sugCache[key];
+    let list = null;
+    try {
+      list = await getJ(LIVE.mcSug + encodeURIComponent(qs), 8e3);
+    } catch (_) {
+      list = null;
+    }
+    if (!Array.isArray(list)) return [];
+    sugCache[key] = list;
+    return list;
+  }
+  function sugIds(x) {
+    const m = /<span>(.*?)<\/span>/.exec(String(x && x.pdt_dis_nm || ""));
+    const parts = m ? m[1].replace(/&amp;/g, "&").split(",").map((v) => v.trim().toUpperCase()).filter(Boolean) : [];
+    const isin = parts.find((v) => /^IN[A-Z0-9]{10}$/.test(v)) || "";
+    const bse = parts.find((v) => /^\d{6}$/.test(v)) || "";
+    const nse = parts.find((v) => v !== isin && !/^\d+$/.test(v)) || "";
+    return { isin, nse, bse };
+  }
+  function mcItems(list, exch) {
+    const out = [];
+    (list || []).forEach((x) => {
+      if (!x || !x.sc_id || /:US$/i.test(x.sc_id)) return;
+      const id = sugIds(x), pi = String(x.price_identifier || "");
+      const bseOnly = /-B$/.test(pi) || !id.nse && !!id.bse;
+      if (!id.nse && !id.bse) return;
+      if (exch !== "BSE" && bseOnly && !id.bse) return;
+      const name = String(x.stock_name || x.name || "").trim();
+      if (/\b(PP|RE)\d*$/i.test(name) && !id.nse) return;
+      out.push({ name, sym: id.nse || id.bse, nse: id.nse, bse: id.bse, mc: String(x.sc_id), bseOnly, held: null });
+    });
+    return out;
+  }
+  function heldItems(qs, us) {
+    const ql = qs.trim().toLowerCase();
+    if (us) return Object.keys(S.base.us).filter((t) => t.toLowerCase().includes(ql) || String(S.base.us[t].short || "").toLowerCase().includes(ql) || String(S.base.us[t].name || "").toLowerCase().includes(ql)).sort().map((t) => ({ held: t, name: S.base.us[t].name || S.base.us[t].short || t, sym: t }));
+    return Object.keys(S.base.stocks).filter((n) => !S.base.stocks[n].dead && (n.toLowerCase().includes(ql) || String(S.base.stocks[n].sym || "").toLowerCase().includes(ql))).sort().map((n) => ({ held: n, name: n, sym: S.base.stocks[n].sym || "", exch: S.base.stocks[n].exch === "BSE" ? "BSE" : "NSE" }));
+  }
+  const SUG = { in: { seq: 0, items: [] }, us: { seq: 0, items: [] } };
+  function sugBox(kind) {
+    return document.getElementById(kind === "us" ? "sugUs" : "sugIn");
+  }
+  function sugHide(kind) {
+    const b = sugBox(kind);
+    if (b) {
+      b.classList.add("hide");
+      b.innerHTML = "";
+    }
+  }
+  function sugRender(kind, items, note) {
+    const b = sugBox(kind);
+    if (!b) return;
+    SUG[kind].items = items;
+    if (!items.length && !note) {
+      sugHide(kind);
+      return;
+    }
+    b.innerHTML = items.map((it, i) => `<button type="button" class="sugi" data-a="sugpick" data-kind="${kind}" data-k="${i}"><span class="sn">${esc(it.name)}${it.held ? ' <span class="tag">held</span>' : ""}${it.alt && it.alt.toLowerCase() !== it.name.toLowerCase() ? ` <span class="sub">${esc(it.alt)}</span>` : ""}${it.bseOnly ? ' <span class="tag">BSE</span>' : ""}</span><span class="sy">${esc(it.sym || "")}</span></button>`).join("") + (note ? `<div class="sub" style="padding:8px 10px">${esc(note)}</div>` : "");
+    b.classList.remove("hide");
+  }
+  const sugTimers = {};
+  function sugInput(kind, val) {
+    clearTimeout(sugTimers[kind]);
+    const qs = String(val || "").trim();
+    if (qs.length < 2) {
+      SUG[kind].seq++;
+      sugHide(kind);
+      return;
+    }
+    sugTimers[kind] = setTimeout(() => sugRun(kind, qs), 250);
+  }
+  async function sugRun(kind, qs) {
+    const seq = ++SUG[kind].seq;
+    const held = heldItems(qs, kind === "us");
+    sugRender(kind, held.slice(0, 6));
+    let remote = [];
+    if (kind === "in") {
+      const f = document.querySelector("form[data-form=trade]");
+      const ex = f && f.querySelector("[name=exch]") ? f.querySelector("[name=exch]").value : "NSE";
+      remote = mcItems(await mcSuggestList(qs), ex);
+      const heldSyms = new Set(Object.values(S.base.stocks).map((s) => String(s.sym || "").toUpperCase()).filter(Boolean));
+      const heldNames = new Set(Object.keys(S.base.stocks).map((n) => n.toLowerCase()));
+      remote = remote.map((it) => {
+        const k = it.nse ? stockBySym(it.nse) : null;
+        return k ? { held: k, name: k, sym: S.base.stocks[k].sym || "", exch: S.base.stocks[k].exch === "BSE" ? "BSE" : "NSE", alt: it.name } : it;
+      }).filter((it) => it.held || !heldNames.has(it.name.toLowerCase()));
+      held.forEach((h) => {
+        if (!remote.some((it) => it.held === h.held)) remote.unshift(h);
+      });
+      remote = remote.filter((it, i) => !it.held || remote.findIndex((o) => o.held === it.held) === i);
+      remote = remote.filter((it) => it.held).concat(remote.filter((it) => !it.held));
+      held.length = 0;
+    } else {
+      remote = await usSuggestList(qs);
+      const heldT = new Set(Object.keys(S.base.us));
+      remote = remote.filter((it) => !heldT.has(it.sym));
+    }
+    if (seq !== SUG[kind].seq) return;
+    const inp = document.querySelector(`form[data-form=trade] [name=${kind === "us" ? "tk" : "name"}]`);
+    if (!inp || inp.value.trim() !== qs) return;
+    const seen = /* @__PURE__ */ new Set();
+    remote = remote.filter((it) => {
+      const k = it.sym + "|" + it.name;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    sugRender(kind, held.slice(0, 6).concat(remote.slice(0, 12)), held.length || remote.length ? "" : "No match. You can still type the name and symbol yourself.");
+  }
+  async function usSuggestList(qs) {
+    const key = "us:" + qs.toLowerCase();
+    let d = sugCache[key];
+    if (!d) {
+      try {
+        d = await getJ("https://symlookup.cnbc.com/symlookup.do?output=json&prefix=" + encodeURIComponent(qs), 8e3);
+      } catch (_) {
+        d = null;
+      }
+      if (Array.isArray(d)) sugCache[key] = d;
+    }
+    if (!Array.isArray(d)) return [];
+    return d.slice(1).filter((x) => x && x.symbolName && x.countryCode === "US" && /^(STOCK|ETF)$/.test(x.issueType || "") && !/[\^']/.test(x.symbolName)).map((x) => ({ name: String(x.companyName || x.symbolName).trim(), sym: String(x.symbolName).toUpperCase(), held: null }));
+  }
+  const setVal = (f, n, v) => {
+    const el = f.querySelector(`[name=${n}]`);
+    if (el) el.value = v;
+  };
+  const priceUntouched = (f) => {
+    const el = f.querySelector("[name=price]");
+    return el && (!el.value || el.dataset.auto === "1" || !!U.priceCarry);
+  };
+  function setExch(f, ex) {
+    const h = f.querySelector("[name=exch]");
+    if (h) h.value = ex === "BSE" ? "BSE" : "NSE";
+    f.querySelectorAll("#exchSeg button").forEach((b) => b.classList.toggle("on", b.dataset.k === (ex === "BSE" ? "BSE" : "NSE")));
+  }
+  async function sugPick(kind, i) {
+    const it = SUG[kind].items[+i];
+    const f = document.querySelector("form[data-form=trade]");
+    if (!it || !f) return;
+    sugHide(kind);
+    if (kind === "us") {
+      setVal(f, "tk", it.held || it.sym);
+      if (!it.held && priceUntouched(f)) {
+        try {
+          const out = E.parseCnbc(await getJ(LIVE.cnbc + encodeURIComponent(it.sym), 8e3));
+          if (out[it.sym] && priceUntouched(f)) {
+            const el = f.querySelector("[name=price]");
+            el.value = out[it.sym].price;
+            el.dataset.auto = "1";
+          }
+        } catch (_) {
+        }
+      }
+      preview(f);
+      return;
+    }
+    const nameEl = f.querySelector("[name=name]");
+    if (it.held) {
+      nameEl.value = it.held;
+      setVal(f, "sym", it.sym || "");
+      setVal(f, "mcid", "");
+      setExch(f, (S.base.stocks[it.held] || {}).exch === "BSE" ? "BSE" : "NSE");
+      preview(f);
+      return;
+    }
+    const exEl = f.querySelector("[name=exch]");
+    const ex = it.bseOnly ? "BSE" : exEl && exEl.value === "BSE" ? "BSE" : "NSE";
+    const known = it.nse ? stockBySym(it.nse) : null;
+    if (known) {
+      nameEl.value = known;
+      setVal(f, "sym", it.nse);
+      setVal(f, "mcid", "");
+      setExch(f, S.base.stocks[known].exch === "BSE" ? "BSE" : ex);
+      preview(f);
+      return;
+    }
+    nameEl.value = it.name;
+    setVal(f, "sym", ex === "BSE" && !it.nse ? it.bse : it.nse || it.bse);
+    setVal(f, "mcid", it.mc);
+    setExch(f, ex);
+    preview(f);
+    try {
+      const j = await getJ((ex === "BSE" ? LIVE.mcBse : LIVE.mc) + encodeURIComponent(it.mc), 8e3);
+      const p = E.parseMc(j);
+      const idOk = ex === "BSE" ? !j.data || !it.bse || String(j.data.BSEID || "") === it.bse || p && p.sym === it.nse : p && (!it.nse || p.sym === it.nse);
+      if (p && idOk && priceUntouched(f) && f.querySelector("[name=name]").value === it.name) {
+        const el = f.querySelector("[name=price]");
+        el.value = p.price;
+        el.dataset.auto = "1";
+        preview(f);
+      }
+    } catch (_) {
+    }
+  }
+  async function resolveInName(x, form) {
+    if (x.name && S.base.stocks[x.name]) {
+      x.mcid = "";
+      return;
+    }
+    if (x.sym) {
+      const k = stockBySym(x.sym);
+      if (k) {
+        x.name = k;
+        x.mcid = "";
+        return;
+      }
+    }
+    if (!x.name || x.sym || x.side === "sell") return;
+    try {
+      const items = mcItems(await mcSuggestList(x.name), x.exch);
+      const q2 = x.name.trim().toLowerCase();
+      const exact = items.filter((it) => it.name.toLowerCase() === q2 || it.sym && it.sym.toLowerCase() === q2);
+      let pick = exact.length === 1 ? exact[0] : null;
+      if (!pick && !exact.length) {
+        const starts = items.filter((it) => it.name.toLowerCase().startsWith(q2) && !/\b(PP|RE|DVR)\d*\b/i.test(it.name));
+        if (starts.length === 1) pick = starts[0];
+      }
+      if (!pick && !exact.length) {
+        const pre = items.filter((it) => it.name.length >= 2 && q2.startsWith(it.name.toLowerCase() + " ") && !/\b(PP|RE|DVR)\d*\b/i.test(it.name));
+        const longest = pre.filter((it) => !pre.some((o) => o !== it && o.name.length > it.name.length));
+        if (longest.length === 1) pick = longest[0];
+      }
+      if (pick) {
+        const known = pick.nse ? stockBySym(pick.nse) : null;
+        if (known) {
+          x.name = known;
+          x.mcid = "";
+          return;
+        }
+        x.sym = x.exch === "BSE" && !pick.nse ? pick.bse : pick.nse || pick.bse;
+        x.mcid = pick.mc;
+        if (pick.bseOnly) x.exch = "BSE";
+      }
+    } catch (_) {
+    }
+  }
   function vTrade() {
     const k = U.tKind, sd = U.tSide, e = U.edit ? S.txns.find((x) => x.id === U.edit) : null;
     const dr = U.tdraft && U.tdraft.kind === k && U.tdraft.side === sd && (U.tdraft.edit || null) === (e ? e.id : null) ? U.tdraft.vals : null;
@@ -1614,11 +1867,13 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const dt = `<div class="f"><label>Date</label><input name="date" type="date" required value="${v("date", todayIST())}"></div>`;
     if (k === "in") {
       const names = Object.keys(S.base.stocks).filter((n) => !S.base.stocks[n].dead).sort();
-      h += `<div class="f"><label>Stock / ETF</label><input name="name" list="dl-in" required value="${v("name")}"><datalist id="dl-in">${names.map((n) => `<option value="${esc(n)}">${esc(S.base.stocks[n].sym)}</option>`).join("")}</datalist></div>`;
+      h += `<div class="f sugw"><label>Stock / ETF</label><input name="name" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a name or symbol, e.g. Grasim" value="${v("name")}"><div class="sug hide" id="sugIn"></div></div>`;
+      const exSel = v("exch") === "BSE" || v("exch") === "NSE" ? v("exch") : (S.base.stocks[v("name")] || {}).exch === "BSE" || e && e.name && (S.base.stocks[e.name] || {}).exch === "BSE" || !v("name") && U.pre && U.pre.name && (S.base.stocks[U.pre.name] || {}).exch === "BSE" ? "BSE" : "NSE";
+      h += `<div class="f"><label>Exchange</label><div class="seg" id="exchSeg" style="margin:0"><button type="button" class="${exSel === "NSE" ? "on" : ""}" data-a="exch" data-k="NSE">NSE</button><button type="button" class="${exSel === "BSE" ? "on" : ""}" data-a="exch" data-k="BSE">BSE</button></div><input type="hidden" name="exch" value="${exSel}"><input type="hidden" name="mcid" value="${v("mcid")}"></div>`;
       h += `<div class="f"><label>Account</label><select name="acc" required><option value="">\u2014</option>${ACC().map((a) => `<option${v("acc") === a ? " selected" : ""}>${a}</option>`).join("")}</select></div>`;
       h += `<div class="two"><div class="f"><label>Qty</label><input name="qty" type="number" step="any" inputmode="decimal" required value="${v("qty")}"></div><div class="f"><label>Price \u20B9</label><input name="price" type="number" step="any" inputmode="decimal" required value="${v("price")}"></div></div>`;
       h += `<div class="two">${dt}<div class="f"><label>Charges \u20B9 (blank = auto)</label><input name="charges" type="number" step="any" inputmode="decimal" value="${v("charges")}"></div></div>`;
-      h += `<div id="newStock" class="two hide"><div class="f"><label>NSE symbol</label><input name="sym" value="${v("sym")}"></div><div class="f"><label>Market cap</label><select name="cap">${["Large", "Mid", "Small", "Gold ETF", "Unclassified"].map((c) => `<option${v("cap") === c ? " selected" : ""}>${c}</option>`).join("")}</select></div></div>`;
+      h += `<div id="newStock" class="two hide"><div class="f"><label id="symLbl">Symbol</label><input name="sym" autocomplete="off" autocapitalize="characters" value="${v("sym")}"><div class="sub" id="symHint"></div></div><div class="f"><label>Market cap</label><select name="cap">${["Large", "Mid", "Small", "Gold ETF", "Unclassified"].map((c) => `<option${v("cap") === c ? " selected" : ""}>${c}</option>`).join("")}</select></div></div>`;
     } else if (k === "mf") {
       const fs = Object.values(S.base.funds).sort((a, b) => a.short.localeCompare(b.short));
       h += `<div class="f"><label>Scheme</label><select name="code" required><option value="">\u2014</option>${fs.map((f) => `<option value="${f.code}"${String(v("code")) === String(f.code) ? " selected" : ""}>${esc(f.short)}</option>`).join("")}${sd === "buy" && !e ? '<option value="new">+ New scheme</option>' : ""}</select></div>`;
@@ -1629,7 +1884,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       if (sd === "buy") h += `<div id="navNote" class="sub" style="margin:-2px 0 6px"></div>`;
     } else {
       const tks = Object.keys(S.base.us).sort();
-      h += `<div class="f"><label>Ticker</label><input name="tk" list="dl-us" required value="${v("tk")}" style="text-transform:uppercase"><datalist id="dl-us">${tks.map((t) => `<option value="${t}">${esc(S.base.us[t].short)}</option>`).join("")}</datalist></div>`;
+      h += `<div class="f sugw"><label>Ticker</label><input name="tk" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ticker or company, e.g. Microsoft" value="${v("tk")}" style="text-transform:uppercase"><div class="sug hide" id="sugUs"></div></div>`;
       h += `<div class="two"><div class="f"><label>Qty</label><input name="qty" type="number" step="any" inputmode="decimal" required value="${v("qty")}"></div><div class="f"><label>Price $</label><input name="price" type="number" step="any" inputmode="decimal" required value="${v("price")}"></div></div>`;
       h += `<div class="two">${dt}<div class="f"><label>USD/INR</label><input name="fx" type="number" step="any" inputmode="decimal" value="${v("fx", M.fx)}"></div></div><div class="f"><label>Charges $</label><input name="charges" type="number" step="any" inputmode="decimal" value="${v("charges")}"></div>`;
     }
@@ -1664,7 +1919,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   function readTrade(form) {
     const fdt = Object.fromEntries(new FormData(form).entries()), k = U.tKind;
     const x = { kind: k, side: U.tSide, date: fdt.date };
-    if (k === "in") Object.assign(x, { name: (fdt.name || "").trim(), acc: fdt.acc, qty: +fdt.qty, price: +fdt.price, charges: fdt.charges === "" ? "" : +fdt.charges, sym: (fdt.sym || "").trim().toUpperCase(), cap: fdt.cap });
+    if (k === "in") Object.assign(x, { name: (fdt.name || "").trim(), acc: fdt.acc, qty: +fdt.qty, price: +fdt.price, charges: fdt.charges === "" ? "" : +fdt.charges, sym: (fdt.sym || "").trim().toUpperCase(), cap: fdt.cap, exch: fdt.exch === "BSE" ? "BSE" : "NSE", mcid: (fdt.mcid || "").trim() });
     if (k === "mf" && fdt.code === "new") {
       x.newFund = { code: +fdt.ncode, short: (fdt.nname || "").trim(), cat: fdt.ncat };
       fdt.code = fdt.ncode;
@@ -1719,7 +1974,14 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     x.id = U.edit || "__preview";
     x.at = (/* @__PURE__ */ new Date()).toISOString();
     const ns = $("#newStock");
-    if (ns && U.tKind === "in") ns.classList.toggle("hide", !x.name || !!S.base.stocks[x.name] || U.tSide === "sell");
+    if (ns && U.tKind === "in") {
+      const known = !!S.base.stocks[x.name] || !!(x.sym && stockBySym(x.sym));
+      ns.classList.toggle("hide", !x.name || known || U.tSide === "sell");
+      const hint = $("#symHint");
+      if (hint) hint.textContent = !known && x.name && !x.sym && U.tSide === "buy" ? x.exch === "BSE" ? "Type the symbol or BSE code, e.g. GRASIM" : "Type the NSE symbol, e.g. GRASIM" : "";
+      const sl = $("#symLbl");
+      if (sl) sl.textContent = x.exch === "BSE" ? "Symbol (BSE)" : "Symbol (NSE)";
+    }
     let h = "";
     if (U.tKind === "in" && x.qty > 0 && x.price > 0) {
       const c = E.nseCharges(x.side, x.qty, x.price, S.settings);
@@ -1757,6 +2019,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   }
   async function submitTrade(form) {
     const x = readTrade(form);
+    if (x.kind === "in") await resolveInName(x, form);
     const er = validate(x);
     if (er) return toast(er, "err");
     x.id = U.edit || "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1764,7 +2027,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     if (x.kind === "mf" && x.side === "sell" && !x.units && x.amount && x.nav) x.units = +(x.amount / x.nav).toFixed(3);
     const r = tryTx(x);
     if (r.err) return toast(r.err, "err");
-    if (x.kind === "in" && !S.base.stocks[x.name]) S.base.stocks[x.name] = { name: x.name, sym: x.sym, sector: "Unclassified", industry: "Unclassified", cap: x.cap || "Unclassified", mcap: null, bucket: "Unassigned", price: x.price, prev: null, dead: false, gold: x.cap === "Gold ETF", unlisted: false, themes: [], added: true };
+    if (x.kind === "in" && !S.base.stocks[x.name]) {
+      S.base.stocks[x.name] = { name: x.name, sym: x.sym, sector: "Unclassified", industry: "Unclassified", cap: x.cap || "Unclassified", mcap: null, bucket: "Unassigned", price: x.price, prev: null, dead: false, gold: x.cap === "Gold ETF", unlisted: false, themes: [], added: true };
+      if (x.exch === "BSE") S.base.stocks[x.name].exch = "BSE";
+      if (x.mcid && x.sym) S.base.stocks[x.name].mc = x.mcid;
+    }
+    if (x.kind === "in") delete x.mcid;
     if (x.newFund) {
       S.base.funds[x.newFund.code] = newFundRec(x);
       delete x.newFund;
@@ -1777,9 +2045,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     U.edit = null;
     U.pre = null;
     U.tdraft = null;
+    U.priceCarry = !wasEdit;
     recompute();
     await save();
-    if (x.kind === "in" && S.base.stocks[x.name] && S.base.stocks[x.name].added && !S.base.stocks[x.name].mc) resolveMcSoon(S.base.stocks[x.name]);
+    if (x.kind === "in" && S.base.stocks[x.name] && !S.base.stocks[x.name].mc && (S.base.stocks[x.name].added || S.base.stocks[x.name].sym)) resolveMcSoon(S.base.stocks[x.name]);
     U.panel = "tx:" + x.id;
     toast(wasEdit ? "Saved" : x.side === "buy" ? "Buy recorded" : "Sell recorded");
   }
@@ -1975,8 +2244,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   }
   async function feedQuote(sc, exch) {
     try {
-      const p = E.parseMc(await getJ((exch === "BSE" ? LIVE.mcBse : LIVE.mc) + encodeURIComponent(sc), 1e4));
-      return p ? Object.assign(p, { raw: null }) : null;
+      const j = await getJ((exch === "BSE" ? LIVE.mcBse : LIVE.mc) + encodeURIComponent(sc), 1e4);
+      const p = E.parseMc(j);
+      return p ? Object.assign(p, { bse: j.data && j.data.BSEID ? String(j.data.BSEID) : "" }) : null;
     } catch (_) {
       return null;
     }
@@ -1993,7 +2263,17 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     }
     if (!Array.isArray(list)) return false;
     const ids = [...new Set(list.filter((x) => x && x.sc_id && sugSymbols(x).includes(sym)).map((x) => String(x.sc_id)))].slice(0, 4);
+    const wantBse = s.exch === "BSE";
     for (const sc of ids) {
+      if (wantBse) {
+        const pb2 = await feedQuote(sc, "BSE");
+        if (pb2 && (pb2.sym === sym || pb2.bse === sym)) {
+          s.mc = sc;
+          if (!s.sym) s.sym = sym;
+          return true;
+        }
+        continue;
+      }
       const pn = await feedQuote(sc, "NSE");
       if (pn && pn.sym === sym) {
         s.mc = sc;
@@ -2002,7 +2282,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         return true;
       }
       const pb = await feedQuote(sc, "BSE");
-      if (pb && pb.sym === sym) {
+      if (pb && (pb.sym === sym || !pb.sym && pb.bse === sym)) {
         s.mc = sc;
         s.exch = "BSE";
         if (!s.sym) s.sym = sym;
@@ -2039,7 +2319,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const ytk = (s) => (s.sym || symOfStock(s)) + (s.exch === "BSE" ? ".BO" : ".NS");
     await pool(todo, 6, async (s) => {
       const p = E.parseMc(await getJ((s.exch === "BSE" ? LIVE.mcBse : LIVE.mc) + s.mc, 1e4));
-      if (!p || p.sym && p.sym !== s.sym) throw new Error("bad quote");
+      if (!p || p.sym && s.sym && p.sym !== s.sym && !(s.exch === "BSE" && /^\d{6}$/.test(s.sym))) throw new Error("bad quote");
       if (!sane(p.price, s.price, 0.4)) {
         skipped++;
         jumps.add(s.name);
@@ -2529,13 +2809,14 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const a = el.dataset.a, k = el.dataset.k;
     if (a === "tab") {
       U.tab = k;
+      if ((k === "hold" || k === "rpl") && !U.mkt) U.mkt = "all";
       U.panel = "";
       U.clbl = "";
       U.oth = "";
       window.scrollTo(0, 0);
     } else if (a === "panel") U.panel = U.panel === k ? "" : k;
     else if (a === "mkt") {
-      U.mkt = U.mkt === k ? "" : k;
+      U.mkt = U.mkt === k ? "all" : k;
       if (U.mkt !== "in") U.cat = "";
       U.panel = "";
       U.clbl = "";
@@ -2604,6 +2885,25 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       U.tSide = k;
       U.pre = null;
       U.tdraft = null;
+    } else if (a === "exch") {
+      const f = el.closest("form");
+      if (f) {
+        setExch(f, k);
+        const nm = f.querySelector("[name=name]");
+        if (nm && nm.value.trim().length >= 2 && !S.base.stocks[nm.value.trim()]) sugInput("in", nm.value);
+        preview(f);
+      }
+      return;
+    } else if (a === "sugpick") {
+      sugPick(el.dataset.kind, k);
+      return;
+    } else if (a === "updapply") {
+      applyUpdate();
+      return;
+    } else if (a === "updcancel") {
+      UPD.pending = null;
+      updPaint();
+      return;
     } else if (a === "pre") {
       const [kind, side, key] = k.split("|");
       U.tab = "trade";
@@ -2676,7 +2976,36 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     if (f) {
       mfFormInput(ev.target);
       preview(f);
+      const n = ev.target.name;
+      if (n === "name" && U.tKind === "in") {
+        setVal(f, "mcid", "");
+        if (!S.base.stocks[ev.target.value.trim()]) setVal(f, "sym", "");
+        const k = S.base.stocks[ev.target.value.trim()];
+        if (k) setExch(f, k.exch === "BSE" ? "BSE" : "NSE");
+        sugInput("in", ev.target.value);
+      }
+      if (n === "sym" && U.tKind === "in") setVal(f, "mcid", "");
+      if (n === "price") {
+        ev.target.dataset.auto = "";
+        U.priceCarry = false;
+      }
+      if (n === "tk" && U.tKind === "us") sugInput("us", ev.target.value);
     }
+  });
+  document.addEventListener("mousedown", (ev) => {
+    if (ev.target.closest && ev.target.closest(".sug")) ev.preventDefault();
+  });
+  document.addEventListener("focusin", (ev) => {
+    const f = ev.target.closest && ev.target.closest("form[data-form=trade]");
+    if (!f) return;
+    if (ev.target.name === "name" && U.tKind === "in") sugInput("in", ev.target.value);
+    if (ev.target.name === "tk" && U.tKind === "us") sugInput("us", ev.target.value);
+  });
+  document.addEventListener("focusout", (ev) => {
+    setTimeout(() => {
+      if (ev.target && ev.target.name === "name") sugHide("in");
+      if (ev.target && ev.target.name === "tk") sugHide("us");
+    }, 250);
   });
   document.addEventListener("change", (ev) => {
     const f = ev.target.closest && ev.target.closest("form[data-form=trade]");
@@ -2788,6 +3117,303 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     if (!SEED) return false;
     S = fresh(SEED);
     return recompute();
+  }
+  const UPD = { pending: null };
+  const b64uToBytes = (s) => {
+    const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+    const u = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return u;
+  };
+  async function inflateRaw(bytes) {
+    if (typeof DecompressionStream === "function") {
+      try {
+        const ds = new DecompressionStream("deflate-raw");
+        const ab = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+        return new Uint8Array(ab);
+      } catch (_) {
+      }
+    }
+    return inflateRawJs(bytes);
+  }
+  function inflateRawJs(src) {
+    let pos = 0, bitBuf = 0, bitCnt = 0;
+    const out = [];
+    const bits = (n) => {
+      while (bitCnt < n) {
+        if (pos >= src.length) throw new Error("eof");
+        bitBuf |= src[pos++] << bitCnt;
+        bitCnt += 8;
+      }
+      const v = bitBuf & (1 << n) - 1;
+      bitBuf >>>= n;
+      bitCnt -= n;
+      return v;
+    };
+    const mk = (lens) => {
+      const cnt = new Array(16).fill(0);
+      lens.forEach((l) => {
+        if (l) cnt[l]++;
+      });
+      const nxt = new Array(16).fill(0);
+      let code = 0;
+      for (let b = 1; b <= 15; b++) {
+        code = code + cnt[b - 1] << 1;
+        nxt[b] = code;
+      }
+      const map = /* @__PURE__ */ new Map();
+      lens.forEach((l, s) => {
+        if (l) map.set(l << 16 | nxt[l]++, s);
+      });
+      return map;
+    };
+    const dec = (t) => {
+      let c = 0;
+      for (let l = 1; l <= 15; l++) {
+        c = c << 1 | bits(1);
+        const s = t.get(l << 16 | c);
+        if (s !== void 0) return s;
+      }
+      throw new Error("bad code");
+    };
+    const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+    const LE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+    const DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+    const DE = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+    for (; ; ) {
+      const last = bits(1), type = bits(2);
+      if (type === 0) {
+        bitBuf = 0;
+        bitCnt = 0;
+        const len = src[pos] | src[pos + 1] << 8;
+        pos += 4;
+        for (let i = 0; i < len; i++) out.push(src[pos++]);
+      } else {
+        let lt, dt;
+        if (type === 1) {
+          const l = new Array(288);
+          for (let i = 0; i < 288; i++) l[i] = i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8;
+          lt = mk(l);
+          dt = mk(new Array(30).fill(5));
+        } else if (type === 2) {
+          const hl = bits(5) + 257, hd = bits(5) + 1, hc = bits(4) + 4, ord = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+          const cl = new Array(19).fill(0);
+          for (let i = 0; i < hc; i++) cl[ord[i]] = bits(3);
+          const ct = mk(cl), lens = [];
+          while (lens.length < hl + hd) {
+            const s = dec(ct);
+            if (s < 16) lens.push(s);
+            else if (s === 16) {
+              const p = lens[lens.length - 1];
+              for (let r = bits(2) + 3; r > 0; r--) lens.push(p);
+            } else if (s === 17) {
+              for (let r = bits(3) + 3; r > 0; r--) lens.push(0);
+            } else {
+              for (let r = bits(7) + 11; r > 0; r--) lens.push(0);
+            }
+          }
+          lt = mk(lens.slice(0, hl));
+          dt = mk(lens.slice(hl));
+        } else throw new Error("bad block");
+        for (; ; ) {
+          const s = dec(lt);
+          if (s < 256) out.push(s);
+          else if (s === 256) break;
+          else {
+            const li = s - 257;
+            const len = LB[li] + bits(LE[li]);
+            const ds = dec(dt);
+            const dist = DB[ds] + bits(DE[ds]);
+            let from = out.length - dist;
+            for (let i = 0; i < len; i++) out.push(out[from++]);
+          }
+        }
+      }
+      if (last) break;
+    }
+    return new Uint8Array(out);
+  }
+  async function decodeUpdate(payload) {
+    const bytes = b64uToBytes(payload);
+    let txt;
+    try {
+      txt = new TextDecoder().decode(await inflateRaw(bytes));
+    } catch (_) {
+      txt = new TextDecoder().decode(bytes);
+    }
+    const j = JSON.parse(txt);
+    if (!j || typeof j.id !== "string" || !j.id || !Array.isArray(j.ops)) throw new Error("bad payload");
+    return j;
+  }
+  const appliedIds = () => S && S.meta && Array.isArray(S.meta.appliedUpdates) ? S.meta.appliedUpdates : [];
+  const LOTK = { in: "lots", us: "usLots", mf: "mfLots" };
+  const dmy = (d) => {
+    const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || "");
+    return m ? `${+m[3]} ${MON[+m[2] - 1]}` : d || "";
+  };
+  const lotDesc = (k, l) => k === "us" ? `${l.tk} ${q(l.qty)} @ $${num(l.px, 2)}` : k === "mf" ? `fund ${l.code} ${rs(l.cost, 2)}` : `${l.name} ${q(l.qty)} @ \u20B9${num(l.trade_price != null ? l.trade_price : l.px, 2)}${l.acc ? " (" + l.acc + ")" : ""}`;
+  const txDesc = (x) => x.kind === "us" ? `${x.tk} ${q(x.qty)} @ $${num(x.price, 2)}` : x.kind === "mf" ? `${(S.base.funds[x.code] || {}).short || "fund " + x.code} ${x.amount ? rs(x.amount, 2) : x.units + " u"}` : `${x.name} ${q(x.qty)} @ \u20B9${num(x.price, 2)}${x.acc ? " (" + x.acc + ")" : ""}`;
+  function findLot(k, m) {
+    const arr = S.base[LOTK[k]] || [];
+    return arr.map((l, i) => [l, i]).filter(([l]) => Object.entries(m || {}).every(([f, v]) => typeof v === "number" ? Math.abs(+l[f] - v) < 1e-6 : String(l[f]) === String(v)));
+  }
+  function planUpdate(u) {
+    const C = JSON.parse(JSON.stringify({ base: S.base, txns: S.txns }));
+    const saveS = S;
+    S = { ...S, base: C.base, txns: C.txns };
+    const lines = [];
+    try {
+      for (const o of u.ops) {
+        const k = o.k;
+        if (o.op === "addLot" && LOTK[k] && o.lot) {
+          const arr = S.base[LOTK[k]] = S.base[LOTK[k]] || [];
+          const key = k === "us" ? "tk" : k === "mf" ? "code" : "name";
+          const dup = arr.some((l) => String(l[key]) === String(o.lot[key]) && l.date === o.lot.date && Math.abs(+l.qty - +o.lot.qty) < 1e-6 && (k !== "in" || !o.lot.acc || l.acc === o.lot.acc));
+          if (dup) {
+            lines.push({ t: `Add ${lotDesc(k, o.lot)} (${dmy(o.lot.date)})`, skip: "already in the book" });
+            continue;
+          }
+          arr.push(JSON.parse(JSON.stringify(o.lot)));
+          lines.push({ t: `Add ${lotDesc(k, o.lot)} (${dmy(o.lot.date)})` });
+        } else if (o.op === "editLot" && LOTK[k] && o.match && o.set) {
+          const hit = findLot(k, o.match);
+          if (hit.length !== 1) {
+            lines.push({ t: `Change book lot ${JSON.stringify(o.match)}`, skip: hit.length ? "more than one lot matches" : "lot not found" });
+            continue;
+          }
+          const l = hit[0][0];
+          if (o.if && !Object.entries(o.if).every(([f, v]) => Math.abs(+l[f] - +v) < 5e-3)) {
+            lines.push({ t: `Change ${lotDesc(k, l)} (${dmy(l.date)})`, skip: "lot has changed since this update was made" });
+            continue;
+          }
+          const before = Object.keys(o.set).map((f) => `${f} ${l[f]}`).join(", ");
+          Object.assign(l, JSON.parse(JSON.stringify(o.set)));
+          lines.push({ t: `Change ${lotDesc(k, l)} (${dmy(l.date)}): ${before} \u2192 ${Object.keys(o.set).map((f) => `${f} ${l[f]}`).join(", ")}` });
+        } else if (o.op === "addTx" && o.tx && /^(in|mf|us)$/.test(o.tx.kind)) {
+          const tx = JSON.parse(JSON.stringify(o.tx));
+          tx.id = "u-" + u.id + "-" + lines.length;
+          tx.at = tx.at || u.made || (/* @__PURE__ */ new Date()).toISOString();
+          if (tx.kind === "in" && tx.side === "buy" && tx.name && !S.base.stocks[tx.name]) {
+            const known = tx.sym ? stockBySym(tx.sym) : null;
+            if (known) tx.name = known;
+          }
+          if (tx.newFund && !S.base.funds[tx.newFund.code]) S.base.funds[tx.newFund.code] = newFundRec(tx);
+          delete tx.newFund;
+          if (tx.kind === "in" && tx.name && !S.base.stocks[tx.name]) {
+            S.base.stocks[tx.name] = { name: tx.name, sym: tx.sym || "", sector: "Unclassified", industry: "Unclassified", cap: tx.cap || "Unclassified", mcap: null, bucket: "Unassigned", price: +tx.price, prev: null, dead: false, gold: false, unlisted: false, themes: [], added: true };
+            if (tx.exch === "BSE") S.base.stocks[tx.name].exch = "BSE";
+            if (tx.mc && tx.sym) S.base.stocks[tx.name].mc = tx.mc;
+          }
+          if (tx.kind === "us" && tx.tk && !S.base.us[tx.tk]) S.base.us[tx.tk] = { tk: tx.tk, short: tx.tk, name: tx.tk, sector: "Unclassified", price: +tx.price, prev: null, added: true };
+          delete tx.mc;
+          S.txns.push(tx);
+          lines.push({ t: `${tx.side === "sell" ? "Sell" : "Add"} ${txDesc(tx)} (${dmy(tx.date)})` });
+        } else if ((o.op === "editTx" || o.op === "delTx") && o.match) {
+          const hit = S.txns.filter((x) => Object.entries(o.match).every(([f, v]) => typeof v === "number" ? Math.abs(+x[f] - v) < 1e-6 : String(x[f]) === String(v)));
+          if (hit.length !== 1) {
+            lines.push({ t: `${o.op === "delTx" ? "Delete" : "Change"} trade ${JSON.stringify(o.match)}`, skip: hit.length ? "more than one trade matches" : "trade not found" });
+            continue;
+          }
+          if (o.op === "delTx") {
+            S.txns = S.txns.filter((x) => x !== hit[0]);
+            lines.push({ t: `Delete ${txDesc(hit[0])} (${dmy(hit[0].date)})` });
+          } else {
+            Object.assign(hit[0], JSON.parse(JSON.stringify(o.set || {})));
+            lines.push({ t: `Change ${txDesc(hit[0])} (${dmy(hit[0].date)}): ${Object.entries(o.set || {}).map(([f, v]) => `${f} \u2192 ${v}`).join(", ")}` });
+          }
+        } else if (o.op === "stock" && o.name && o.set) {
+          const nm = S.base.stocks[o.name] ? o.name : o.set.sym ? stockBySym(o.set.sym) : null;
+          if (!nm) {
+            lines.push({ t: `Stock details for ${o.name}`, skip: "stock not found" });
+            continue;
+          }
+          Object.assign(S.base.stocks[nm], JSON.parse(JSON.stringify(o.set)));
+          lines.push({ t: `Update details for ${nm}` });
+        } else if (o.op === "fund" && o.code && o.set) {
+          if (!S.base.funds[o.code]) {
+            lines.push({ t: `Fund details for ${o.code}`, skip: "fund not found" });
+            continue;
+          }
+          Object.assign(S.base.funds[o.code], JSON.parse(JSON.stringify(o.set)));
+          lines.push({ t: `Update details for ${S.base.funds[o.code].short}` });
+        } else lines.push({ t: `Unknown change (${esc(o.op || "?")})`, skip: "not supported" });
+      }
+    } finally {
+      S = saveS;
+    }
+    return { lines, state: C };
+  }
+  function updSheetHtml() {
+    const p = UPD.pending;
+    if (!p) return "";
+    let body;
+    if (p.kind === "confirm") {
+      body = `<h2 style="margin-top:0">Update from link</h2><div class="sub">Made ${esc(p.u.made ? new Date(p.u.made).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "")}. Nothing changes until you tap Apply.</div><div class="panel">${p.lines.map((l) => `<div style="padding:4px 0">${l.skip ? '<span class="sub">Skip: </span>' : ""}${esc(l.t)}${l.skip ? ` <span class="tag w">${esc(l.skip)}</span>` : ""}</div>`).join("")}</div><div class="btns"><button class="btn" data-a="updapply">Apply</button><button class="btn s" data-a="updcancel">Cancel</button></div>`;
+    } else body = `<h2 style="margin-top:0">${esc(p.title)}</h2><div class="sub">${esc(p.text || "")}</div><div class="btns"><button class="btn s" data-a="updcancel">OK</button></div>`;
+    return `<div id="updSheet" style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:flex-end;justify-content:center"><div style="background:var(--card);border:1px solid var(--bd);border-radius:14px 14px 0 0;padding:14px;width:100%;max-width:760px;max-height:80vh;overflow:auto">${body}</div></div>`;
+  }
+  function updPaint() {
+    const old = document.getElementById("updSheet");
+    if (old) old.remove();
+    const h = updSheetHtml();
+    if (h) document.body.insertAdjacentHTML("beforeend", h);
+  }
+  async function checkUpdateLink() {
+    const m = /[#&]u=([A-Za-z0-9_\-]+)/.exec(location.hash || "");
+    if (!/[#&]u=/.test(location.hash || "")) return;
+    try {
+      history.replaceState(null, "", location.pathname + location.search);
+    } catch (_) {
+    }
+    if (!m) {
+      UPD.pending = { kind: "msg", title: "Update link not readable", text: "The link looks incomplete or damaged. Nothing was changed." };
+      updPaint();
+      return;
+    }
+    let u;
+    try {
+      u = await decodeUpdate(m[1]);
+    } catch (_) {
+      UPD.pending = { kind: "msg", title: "Update link not readable", text: "The link looks incomplete or damaged. Nothing was changed." };
+      updPaint();
+      return;
+    }
+    if (!S || !S.base) {
+      UPD.pending = { kind: "msg", title: "No portfolio on this phone yet", text: "Import your backup first (Data tab), then open the update link again." };
+      updPaint();
+      return;
+    }
+    if (appliedIds().includes(u.id)) {
+      UPD.pending = { kind: "msg", title: "Already applied", text: "This update was already applied on this phone. Nothing was changed." };
+      updPaint();
+      return;
+    }
+    try {
+      const pl = planUpdate(u);
+      UPD.pending = { kind: "confirm", u, lines: pl.lines };
+    } catch (e) {
+      UPD.pending = { kind: "msg", title: "Update link not readable", text: "Nothing was changed." };
+    }
+    updPaint();
+  }
+  async function applyUpdate() {
+    const p = UPD.pending;
+    if (!p || p.kind !== "confirm") return;
+    if (appliedIds().includes(p.u.id)) {
+      UPD.pending = { kind: "msg", title: "Already applied", text: "Nothing was changed." };
+      updPaint();
+      return;
+    }
+    const pl = planUpdate(p.u);
+    S.base = pl.state.base;
+    S.txns = pl.state.txns;
+    S.meta = S.meta || {};
+    S.meta.appliedUpdates = appliedIds().concat([p.u.id]);
+    recompute();
+    await save();
+    UPD.pending = { kind: "msg", title: "Update applied", text: pl.lines.filter((l) => !l.skip).length + " change(s) saved on this phone." };
+    render();
+    updPaint();
   }
   window.PFAPP = { get S() {
     return S;
@@ -2906,6 +3532,13 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     } catch (_) {
     }
     document.documentElement.dataset.ready = "1";
+    try {
+      await checkUpdateLink();
+      window.addEventListener("hashchange", () => {
+        checkUpdateLink();
+      });
+    } catch (_) {
+    }
     try {
       setTimeout(() => autoTick(true), 300);
       setInterval(() => autoTick(false), 6e4);
