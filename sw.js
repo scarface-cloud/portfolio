@@ -1,7 +1,7 @@
 // Offline cache for the app shell. Cache name changes with every build, so a new push replaces the old copy.
 // Pages are fetched network-first (new versions arrive on the next open); the cached copy is used offline or if the network is slow.
 // Price / NAV requests go to other origins and are never intercepted.
-const C = 'pk-4643c525b9';
+const C = 'pk-5d6fca011b';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

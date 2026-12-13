@@ -1658,7 +1658,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     if (us) return Object.keys(S.base.us).filter((t) => t.toLowerCase().includes(ql) || String(S.base.us[t].short || "").toLowerCase().includes(ql) || String(S.base.us[t].name || "").toLowerCase().includes(ql)).sort().map((t) => ({ held: t, name: S.base.us[t].name || S.base.us[t].short || t, sym: t }));
     return Object.keys(S.base.stocks).filter((n) => !S.base.stocks[n].dead && (n.toLowerCase().includes(ql) || String(S.base.stocks[n].sym || "").toLowerCase().includes(ql))).sort().map((n) => ({ held: n, name: n, sym: S.base.stocks[n].sym || "", exch: S.base.stocks[n].exch === "BSE" ? "BSE" : "NSE" }));
   }
-  const SUG = { in: { seq: 0, items: [] }, us: { seq: 0, items: [] } };
+  const SUG = { in: { seq: 0, items: [], picked: null }, us: { seq: 0, items: [], picked: null } };
+  const sugLocked = (kind, val) => SUG[kind].picked != null && String(val || "").trim() === SUG[kind].picked;
   function sugBox(kind) {
     return document.getElementById(kind === "us" ? "sugUs" : "sugIn");
   }
@@ -1683,6 +1684,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   const sugTimers = {};
   function sugInput(kind, val) {
     clearTimeout(sugTimers[kind]);
+    if (sugLocked(kind, val)) {
+      SUG[kind].seq++;
+      sugHide(kind);
+      return;
+    }
+    SUG[kind].picked = null;
     const qs = String(val || "").trim();
     if (qs.length < 2) {
       SUG[kind].seq++;
@@ -1718,6 +1725,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       remote = remote.filter((it) => !heldT.has(it.sym));
     }
     if (seq !== SUG[kind].seq) return;
+    if (SUG[kind].picked != null) return;
     const inp = document.querySelector(`form[data-form=trade] [name=${kind === "us" ? "tk" : "name"}]`);
     if (!inp || inp.value.trim() !== qs) return;
     const seen = /* @__PURE__ */ new Set();
@@ -1763,7 +1771,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     if (n) n.textContent = txt || "";
   };
   async function exchIds(f, name) {
-    if (EXST && EXST.name === name && EXST.mc) return EXST;
+    if (EXST && EXST.mc && (EXST.name === name || EXST.shown && Object.values(EXST.shown).includes(name))) return EXST;
     const held = S.base.stocks[name];
     const symEl = f.querySelector("[name=sym]"), mcEl = f.querySelector("[name=mcid]");
     let mc = held && held.mc || mcEl && mcEl.value || "";
@@ -1778,9 +1786,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         st.bse = st.bse || hit.bse;
       }
     }
-    if (EXST && EXST.name === name) {
+    if (EXST && (EXST.name === name || EXST.shown && Object.values(EXST.shown).includes(name))) {
       st.nse = st.nse || EXST.nse;
       st.bse = st.bse || EXST.bse;
+      st.mc = st.mc || EXST.mc;
     }
     EXST = st;
     return st;
@@ -1797,7 +1806,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       const h = f.querySelector("[name=exch]");
       return h && h.value === "BSE" ? "BSE" : "NSE";
     };
-    const stale = () => seq !== exchSeq || !document.body.contains(f) || nameEl.value.trim() !== name || curEx() !== ex;
+    const stale = () => seq !== exchSeq || !document.body.contains(f) || curEx() !== ex || nameEl.value.trim() !== name && !(EXST && EXST.shown && Object.values(EXST.shown).includes(nameEl.value.trim()) && Object.values(EXST.shown).includes(name));
     pxNote("Loading " + ex + " price\u2026");
     let st;
     try {
@@ -1825,6 +1834,21 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       const want = ex === "BSE" ? st.bse : st.nse;
       if (want) symEl.value = want;
     }
+    const exName = String(d.SC_FULLNM || "").trim();
+    const hintEl = document.getElementById("exNameHint");
+    if (hintEl) hintEl.textContent = "";
+    if (exName) {
+      st.shown = st.shown || {};
+      st.shown[ex] = exName;
+      const cur = nameEl.value.trim();
+      const heldName = S.base.stocks[cur] ? cur : st.nse && stockBySym(st.nse) || (S.base.stocks[st.name] ? st.name : null);
+      if (heldName) {
+        if (exName.toLowerCase() !== heldName.toLowerCase() && hintEl) hintEl.textContent = ex + " name: " + exName;
+      } else if (exName !== cur) {
+        nameEl.value = exName;
+        if (SUG.in.picked != null) SUG.in.picked = exName;
+      }
+    }
     if (!p || !(p.price > 0)) {
       pxNote("No " + ex + " price found (maybe not listed on " + ex + "). Price kept.");
       preview(f);
@@ -1848,6 +1872,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const f = document.querySelector("form[data-form=trade]");
     if (!it || !f) return;
     sugHide(kind);
+    clearTimeout(sugTimers[kind]);
+    SUG[kind].seq++;
+    SUG[kind].picked = String((kind === "us" ? it.held || it.sym : it.held || it.nse && stockBySym(it.nse) || it.name) || "").trim();
     const pickSeq = ++exchSeq;
     if (kind === "us") {
       setVal(f, "tk", it.held || it.sym);
@@ -1962,7 +1989,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const dt = `<div class="f"><label>Date</label><input name="date" type="date" required value="${v("date", todayIST())}"></div>`;
     if (k === "in") {
       const names = Object.keys(S.base.stocks).filter((n) => !S.base.stocks[n].dead).sort();
-      h += `<div class="f sugw"><label>Stock / ETF</label><input name="name" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a name or symbol, e.g. Grasim" value="${v("name")}"><div class="sug hide" id="sugIn"></div></div>`;
+      h += `<div class="f sugw"><label>Stock / ETF</label><input name="name" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a name or symbol, e.g. Grasim" value="${v("name")}"><div class="sub" id="exNameHint"></div><div class="sug hide" id="sugIn"></div></div>`;
       const exSel = v("exch") === "BSE" || v("exch") === "NSE" ? v("exch") : (S.base.stocks[v("name")] || {}).exch === "BSE" || e && e.name && (S.base.stocks[e.name] || {}).exch === "BSE" || !v("name") && U.pre && U.pre.name && (S.base.stocks[U.pre.name] || {}).exch === "BSE" ? "BSE" : "NSE";
       h += `<div class="f"><label>Exchange</label><div class="seg" id="exchSeg" style="margin:0"><button type="button" class="${exSel === "NSE" ? "on" : ""}" data-a="exch" data-k="NSE">NSE</button><button type="button" class="${exSel === "BSE" ? "on" : ""}" data-a="exch" data-k="BSE">BSE</button></div><input type="hidden" name="exch" value="${exSel}"><input type="hidden" name="mcid" value="${v("mcid")}"></div>`;
       h += `<div class="f"><label>Account</label><select name="acc" required><option value="">\u2014</option>${ACC().map((a) => `<option${v("acc") === a ? " selected" : ""}>${a}</option>`).join("")}</select></div>`;
