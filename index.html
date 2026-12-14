@@ -161,6 +161,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .sug .sugi:active{background:var(--card)}
 .sug .sy{color:var(--tx2);font-size:13px;white-space:nowrap}
 
+
+.ed{background:none;border:1px solid var(--bd);color:var(--tx);border-radius:6px;padding:0 6px;margin-left:4px;font-size:13px;line-height:20px}
 </style>
 </head>
 <body>
@@ -212,7 +214,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   const PX_PCT_TOL = 0.01, PX_ABS_TOL = 0.05, MF_AMT_TOL = 1;
   const up = (v) => String(v == null ? "" : v).trim().toUpperCase();
   const seedOwned = (x) => String(x.id || "").startsWith("seed-");
-  function matchSeedLots(B, txns) {
+  function matchSeedLots(B0, txns) {
+    const view = (a) => (a || []).map((l) => l && l.orig ? { ...l, ...l.orig } : l);
+    const B = { ...B0, lots: view(B0.lots), mfLots: view(B0.mfLots), usLots: view(B0.usLots) };
     const out = {};
     const stocks = B.stocks || {};
     const symOf = (name, sym) => up(sym) || up(stocks[name] && stocks[name].sym) || up(name);
@@ -259,7 +263,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     let inLots = B.lots.map((l, i) => ({ ...l, id: "b" + i }));
     let mfLots = B.mfLots.map((l, i) => ({ ...l, id: "m" + i }));
     let usLots = B.usLots.map((l, i) => ({ ...l, cost: l.cost != null ? l.cost : l.qty * l.px, id: "u" + i }));
-    const rpl = B.rpl.map((r) => ({ ...r }));
+    const rpl = B.rpl.map((r, i) => ({ ...r, bi: i }));
     const errors = {}, pending = [], applied = {};
     const fxNow = B.fx;
     const txs = [...S.txns || []].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at || "") < (b.at || "") ? -1 : 1);
@@ -1182,9 +1186,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     return r.asof ? fmtDay(r.asof) + (r.st ? " " + r.st : "") : S.base.asOf.us;
   }
   function lotTbl(rows, unit) {
-    return tbl(["Account", "Date", unit, "Cost", "Held", "Term"], rows.map((l) => {
+    return tbl(["Account", "Date", unit, "Cost", "Held", "Term", ""], rows.map((l) => {
       const d = l.date ? E.daysBetween(l.date, M.today) : -1;
-      return [esc(l.acc || "\u2014"), fd(l.date), q(l.qty != null ? l.qty : l.units), num(l.cost, 0), ageTxt(d), d < 0 || d > (unit === "Units" && l._oth ? 730 : unit === "Qty $" ? 730 : 365) ? "LT" : "ST"];
+      return [esc(l.acc || "\u2014"), fd(l.date) + edTag(l), q(l.qty != null ? l.qty : l.units), num(l.cost, 0), ageTxt(d), d < 0 || d > (unit === "Units" && l._oth ? 730 : unit === "Qty $" ? 730 : 365) ? "LT" : "ST", lotEd(l, "in")];
     }));
   }
   function priceForm(kind, key, cur) {
@@ -1282,7 +1286,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
           o[l.acc] = (o[l.acc] || 0) + l.qty;
           return o;
         }, {}));
-        h += panel(id, `<div class="kv"><div>Symbol</div><div>${esc(r.sym || "\u2014")}</div><div>Sector</div><div>${esc(r.sector)}</div><div>Accounts</div><div>${accs.map(([a, x]) => esc(a) + " " + q(x)).join(" \xB7 ")}</div><div>Price</div><div>\u20B9${num(r.price, 2)}${r.prev ? " \xB7 prev \u20B9" + num(r.prev, 2) : ""}</div></div>` + lotTbl([...r.lots].sort((a, b) => (a.date || "") < (b.date || "") ? -1 : 1), "Qty") + priceForm("in", r.name, r.price) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="in|buy|${esc(r.name)}">Buy</button><button class="btn s sm" data-a="pre" data-k="in|sell|${esc(r.name)}">Sell</button></div>`);
+        h += panel(id, `<div class="kv"><div>Symbol</div><div>${esc(r.sym || "\u2014")}</div><div>Sector</div><div>${esc(r.sector)}</div><div>Accounts</div><div>${accs.map(([a, x]) => esc(a) + " " + q(x)).join(" \xB7 ")}</div><div>Price</div><div>\u20B9${num(r.price, 2)}${r.prev ? " \xB7 prev \u20B9" + num(r.prev, 2) : ""}</div></div>` + lotTbl([...r.lots].sort((a, b) => (a.date || "") < (b.date || "") ? -1 : 1), "Qty") + soldTbl(r.name) + priceForm("in", r.name, r.price) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="in|buy|${esc(r.name)}">Buy</button><button class="btn s sm" data-a="pre" data-k="in|sell|${esc(r.name)}">Sell</button></div>`);
       }
     });
     return h;
@@ -1294,9 +1298,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       h += `<div class="row" data-a="panel" data-k="${id}"><div class="a"><span class="n">${esc(f.short)}</span><span class="vr">${sh(f.val)}${invTxt(f.cost, sh)}</span></div><div class="m"><span>${esc(f.cat)} \xB7 NAV ${num(f.nav, 4)} (${esc(f.navDate)})</span><span>${plc(f.pnl, f.pp)}</span></div>${dayLine(f.prev > 0 && f.prevDate ? f.day : null, f.prev > 0 && f.prevDate ? f.dayBase : 0, (v) => rs(v, 0), `${+f.units.toFixed(3)} units`)}</div>`;
       if (U.panel === id) {
         const oth = E.isOthMf(f.cat);
-        h += panel(id, `<div class="kv"><div>Units</div><div>${+f.units.toFixed(3)}</div><div>Avg NAV</div><div>${num(f.cost / f.units, 4)}</div><div>Invested</div><div>${rs(f.cost, 2)}</div><div>AMFI code</div><div>${f.code}</div>${f.prev ? `<div>Prev NAV</div><div>${num(f.prev, 4)} (${esc(f.prevDate)})</div>` : ""}</div>` + tbl(["Date", "Units", "Cost", "Held", "Term"], [...f.lots].sort((a, b) => a.date < b.date ? -1 : 1).map((l) => {
+        h += panel(id, `<div class="kv"><div>Units</div><div>${+f.units.toFixed(3)}</div><div>Avg NAV</div><div>${num(f.cost / f.units, 4)}</div><div>Invested</div><div>${rs(f.cost, 2)}</div><div>AMFI code</div><div>${f.code}</div>${f.prev ? `<div>Prev NAV</div><div>${num(f.prev, 4)} (${esc(f.prevDate)})</div>` : ""}</div>` + tbl(["Date", "Units", "Cost", "Held", "Term", ""], [...f.lots].sort((a, b) => a.date < b.date ? -1 : 1).map((l) => {
           const d = E.daysBetween(l.date, M.today);
-          return [fd(l.date), +l.units.toFixed(3), num(l.cost, 0), ageTxt(d), E.isDebt(f.cat) ? "ST" : d > (oth ? 730 : 365) ? "LT" : "ST"];
+          return [fd(l.date) + edTag(l), +l.units.toFixed(3), num(l.cost, 0), ageTxt(d), E.isDebt(f.cat) ? "ST" : d > (oth ? 730 : 365) ? "LT" : "ST", lotEd(l, "mf")];
         })) + priceForm("mf", f.code, f.nav) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="mf|buy|${f.code}">Buy</button><button class="btn s sm" data-a="pre" data-k="mf|sell|${f.code}">Sell</button></div>`);
       }
     });
@@ -1307,7 +1311,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     rows.forEach((u) => {
       const id = "hu:" + u.tk;
       h += `<div class="row" data-a="panel" data-k="${id}"><div class="a"><span class="n">${esc(u.short)} <span class="tag">${esc(u.tk)}</span></span><span class="vr">${usd(u.val, 0)}${invTxt(u.cost, (v) => usd(v, 0))}</span></div><div class="m"><span>${q(u.qty)} \xB7 ${usd(u.price)} vs ${usd(u.cost / u.qty)}</span><span class="${tc(u.pnl)}">${u.pnl >= 0 ? "+" : ""}${usd(u.pnl, 0)} (${pc(u.pp)})</span></div>${dayLine(u.prev > 0 && u.ok ? u.day : null, u.prev > 0 && u.ok ? u.dayBase : 0, (v) => usd(v, 2), u.prev > 0 ? `prev ${usd(u.prev)}` : "")}</div>`;
-      if (U.panel === id) h += panel(id, tbl(["Date", "Qty", "Cost $", "FX", "Held"], [...u.lots].sort((a, b) => a.date < b.date ? -1 : 1).map((l) => [fd(l.date), q(l.qty), num(l.cost, 2), l.fx ? (+l.fx).toFixed(2) : "\u2014", ageTxt(E.daysBetween(l.date, M.today))])) + priceForm("us", u.tk, u.price) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="us|buy|${esc(u.tk)}">Buy</button><button class="btn s sm" data-a="pre" data-k="us|sell|${esc(u.tk)}">Sell</button></div>`);
+      if (U.panel === id) h += panel(id, tbl(["Date", "Qty", "Cost $", "FX", "Held", ""], [...u.lots].sort((a, b) => a.date < b.date ? -1 : 1).map((l) => [fd(l.date) + edTag(l), q(l.qty), num(l.cost, 2), l.fx ? (+l.fx).toFixed(2) : "\u2014", ageTxt(E.daysBetween(l.date, M.today)), lotEd(l, "us")])) + priceForm("us", u.tk, u.price) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="us|buy|${esc(u.tk)}">Buy</button><button class="btn s sm" data-a="pre" data-k="us|sell|${esc(u.tk)}">Sell</button></div>`);
     });
     return h;
   }
@@ -1431,7 +1435,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       const g = rows.reduce((s, r) => s + r.gain, 0), st = rows.filter((r) => r.b.startsWith("st")), lt = rows.filter((r) => r.b.startsWith("lt"));
       const sG = st.reduce((s, r) => s + r.gain, 0), lG = lt.reduce((s, r) => s + r.gain, 0), sale = rows.reduce((s, r) => s + r.net, 0);
       let o = `<h2>${esc(title)}</h2><div class="grid">${tile(key + ":all", "Realised P&L", ssh(g), rows.length + " lots", tc(g))}${tile(key + ":st", "STCG", ssh(sG), st.length + " lots", tc(sG))}${tile(key + ":lt", "LTCG", ssh(lG), lt.length + " lots", tc(lG))}${tile(key + ":tax", "Est. tax", rs(tr.tax), "STCG " + rs(tr.st) + " \xB7 LTCG " + rs(tr.lt))}${isUs ? "" : tile(key + ":ex", "LTCG exemption left", rs(t.headroom), "of " + rs(M.tax.exempt) + " \xB7 stocks + funds")}${tile(key + ":sale", "Sale value", sh(sale), "")}</div>`;
-      const rt = (list) => tbl(["Date", "Name", "Acct", "Qty", "Bought", "Cost", "Net sale", "Gain", ""], [...list].sort((a, b) => a.date < b.date ? 1 : -1).map((r) => [fd(r.date), esc(r.name), esc(r.acc || "\u2014"), q(r.qty), fd(r.buyDate), num(r.cost, 0), num(r.net, 0), `<span class="${tc(r.gain)}">${srs(r.gain, 0)}</span>`, r.b.startsWith("lt") ? "LT" : "ST"]), ["Total", "", "", "", "", num(list.reduce((s, r) => s + r.cost, 0), 0), num(list.reduce((s, r) => s + r.net, 0), 0), srs(list.reduce((s, r) => s + r.gain, 0), 0), ""]);
+      const rt = (list) => tbl(["Date", "Name", "Acct", "Qty", "Bought", "Cost", "Net sale", "Gain", ""], [...list].sort((a, b) => a.date < b.date ? 1 : -1).map((r) => [fd(r.date), rowEd(r) + esc(r.name) + edTag(r), esc(r.acc || "\u2014"), q(r.qty), fd(r.buyDate), num(r.cost, 0), num(r.net, 0), `<span class="${tc(r.gain)}">${srs(r.gain, 0)}</span>`, r.b.startsWith("lt") ? "LT" : "ST"]), ["Total", "", "", "", "", num(list.reduce((s, r) => s + r.cost, 0), 0), num(list.reduce((s, r) => s + r.net, 0), 0), srs(list.reduce((s, r) => s + r.gain, 0), 0), ""]);
       o += panel(key + ":all", rt(rows)) + panel(key + ":st", rt(st)) + panel(key + ":lt", rt(lt)) + panel(key + ":sale", rt(rows));
       o += panel(key + ":tax", `<div class="kv"><div>ST net taxable</div><div>${rs(tr.stN)}</div><div>LT net after exemption</div><div>${rs(tr.ltN)}</div><div>STCG tax</div><div>${rs(tr.st)}</div><div>LTCG tax</div><div>${rs(tr.lt)}</div><div>Total incl. 4% cess</div><div>${rs(tr.tax)}</div></div>`);
       if (!isUs) o += panel(key + ":ex", `<div class="kv"><div>Equity LTCG net (stocks + funds)</div><div>${rs(t.ltEqNet)}</div><div>Exemption</div><div>${rs(M.tax.exempt)}</div><div>Left</div><div>${rs(t.headroom)}</div></div>` + rt(exRows.filter((r) => r.b === "ltEq")));
@@ -1440,6 +1444,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const kinds = [...D.showIn ? ["in"] : [], ...D.showMf ? ["mf"] : []];
     const ex = E.fyRows(M, ["in", "mf"], null, fy);
     h += sec("r", kinds.length === 2 ? "Stocks + mutual funds" : kinds[0] === "mf" ? "Mutual funds" : "Indian stocks", E.fyRows(M, kinds, D.accs, fy), ex, false);
+    if (D.showIn) h += rplHistSection();
     if (D.showUs) h += sec("ru", "US stocks", E.fyRows(M, ["us"], null, fy), [], true);
     if (h.indexOf("<h2>") < 0) h += '<div class="sub">\u2014</div>';
     return h;
@@ -1991,17 +1996,249 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     } catch (_) {
     }
   }
+  const BKP = "book:";
+  const isBookEdit = () => typeof U.edit === "string" && U.edit.indexOf(BKP) === 0;
+  const r2c = (x) => Math.round(+(x * 100).toFixed(6)) / 100;
+  const nearly = (a, b, t) => Math.abs(+a - +b) <= (t == null ? 1e-9 : t);
+  const eqv = (a, b) => a === b || typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 1e-9;
+  const LOTFIELDS = { in: ["date", "acc", "qty", "px", "cost"], us: ["date", "qty", "px", "cost", "fx"], mf: ["date", "units", "cost"] };
+  const RPLFIELDS = ["date", "acc", "qty", "cost", "net", "gain", "gross", "chg", "b", "held"];
+  const pickF = (o, fs) => {
+    const r = {};
+    fs.forEach((f) => {
+      if (o[f] !== void 0) r[f] = o[f];
+    });
+    return r;
+  };
+  function rplGroupIdx(bi) {
+    const rr = S.base.rpl[bi];
+    if (!rr) return [];
+    const out = [];
+    S.base.rpl.forEach((x, i) => {
+      if (x.cls === rr.cls && x.date === rr.date && x.name === rr.name && (x.acc || "") === (rr.acc || "") && x.src === rr.src) out.push(i);
+    });
+    return out;
+  }
+  function bookRef(ref) {
+    const p = String(ref).split(":");
+    if (p[1] === "lot") {
+      const arr = S.base[LOTK[p[2]]];
+      const i = +p[3];
+      return arr && arr[i] ? { type: "lot", kind: p[2], items: [arr[i]] } : null;
+    }
+    if (p[1] === "rpl") {
+      const idx = (p[2] || "").split(",").map(Number).filter((i) => S.base.rpl[i]);
+      return idx.length ? { type: "rpl", kind: "in", items: idx.map((i) => S.base.rpl[i]) } : null;
+    }
+    return null;
+  }
+  const bookEdited = (ref) => {
+    const b = bookRef(ref);
+    return !!b && b.items.some((o) => o.orig);
+  };
+  function bookEditObj(ref) {
+    const b = bookRef(ref);
+    if (!b) return null;
+    if (b.type === "lot") {
+      const l = b.items[0];
+      if (b.kind === "in") {
+        const st2 = S.base.stocks[l.name] || {};
+        return { id: ref, kind: "in", side: "buy", name: l.name, acc: l.acc, qty: l.qty, price: l.px, date: l.date, charges: r2c(l.cost - l.qty * l.px), exch: st2.exch === "BSE" ? "BSE" : "NSE", sym: st2.sym || "" };
+      }
+      if (b.kind === "us") return { id: ref, kind: "us", side: "buy", tk: l.tk, qty: l.qty, price: l.px, fx: l.fx, date: l.date, charges: r2c(l.cost - l.qty * l.px) };
+      return { id: ref, kind: "mf", side: "buy", code: l.code, amount: r2c(l.cost), units: +(+l.units).toFixed(3), nav: l.units > 0 ? +(l.cost * (1 - MF_STAMP) / l.units).toFixed(4) : "", date: l.date };
+    }
+    const rows = b.items, r0 = rows[0], Q = rows.reduce((s, r) => s + r.qty, 0), G = rows.reduce((s, r) => s + (r.gross != null ? r.gross : r.net + (r.chg || 0)), 0), C = rows.reduce((s, r) => s + (r.chg || 0), 0);
+    const st = S.base.stocks[r0.name] || {};
+    return { id: ref, kind: "in", side: "sell", name: r0.name, acc: r0.acc || "", qty: +Q.toFixed(6), price: Q ? +(G / Q).toFixed(4) : 0, date: r0.date, charges: r2c(C), exch: st.exch === "BSE" ? "BSE" : "NSE", sym: st.sym || "" };
+  }
+  async function saveBook(x, form) {
+    const ref = U.edit, b = bookRef(ref), e = bookEditObj(ref);
+    if (!b || !e) return toast("That entry is no longer in the book", "err");
+    const k = b.kind;
+    if (!x.date) return toast("Date needed", "err");
+    if (k === "in") {
+      if (x.name !== e.name) return toast("The stock cannot be changed on a book entry", "err");
+      if (!x.acc) return toast("Account needed", "err");
+      if (!(x.qty > 0) || !(x.price > 0)) return toast("Qty and price needed", "err");
+    }
+    if (k === "us") {
+      if (!(x.qty > 0) || !(x.price > 0)) return toast("Qty and price needed", "err");
+    }
+    if (k === "mf") {
+      if (+x.code !== +e.code) return toast("The scheme cannot be changed on a book entry", "err");
+      if (!(x.amount > 0)) return toast("Amount needed", "err");
+    }
+    let chg = 0;
+    if (k === "in") chg = x.charges === "" ? E.nseCharges(x.side, x.qty, x.price, autoSet(form), chargeInst(x)).total : +x.charges;
+    if (k === "us") chg = +x.charges || 0;
+    const noChange = () => {
+      U.edit = null;
+      U.tdraft = null;
+      U.pre = null;
+      return toast("No changes, nothing was touched");
+    };
+    const was = b.items.map((o) => JSON.stringify(o)), errBefore = Object.keys(M.errors || {}).length;
+    const pxSame = nearly(x.price, e.price), qtySame = nearly(x.qty, e.qty, 1e-6), chSame = nearly(chg, e.charges, 5e-3);
+    if (b.type === "lot" && k === "in") {
+      if (x.date === e.date && x.acc === e.acc && qtySame && pxSame && chSame) return noChange();
+      const l = b.items[0];
+      if (!l.orig) l.orig = pickF(l, LOTFIELDS.in);
+      l.date = x.date;
+      l.acc = x.acc;
+      l.qty = +x.qty;
+      l.px = +x.price;
+      if (!(qtySame && pxSame && chSame)) l.cost = +(x.qty * x.price + chg).toFixed(6);
+    } else if (b.type === "lot" && k === "us") {
+      const fxSame = nearly(x.fx, e.fx, 1e-9);
+      if (x.date === e.date && qtySame && pxSame && chSame && fxSame) return noChange();
+      const l = b.items[0];
+      if (!l.orig) l.orig = pickF(l, LOTFIELDS.us);
+      l.date = x.date;
+      l.qty = +x.qty;
+      l.px = +x.price;
+      if (x.fx > 0) l.fx = +x.fx;
+      if (!(qtySame && pxSame && chSame)) l.cost = +(x.qty * x.price + chg).toFixed(6);
+    } else if (b.type === "lot" && k === "mf") {
+      const amtSame = nearly(x.amount, e.amount, 5e-3), nu = x.units > 0 ? +x.units : x.nav > 0 ? mfUnits(+x.amount, +x.nav) : 0;
+      const unitsSame = nearly(nu, e.units, 5e-4);
+      if (x.date === e.date && amtSame && unitsSame) return noChange();
+      if (!(nu > 0)) return toast("Units needed (or a NAV)", "err");
+      const l = b.items[0];
+      if (!l.orig) l.orig = pickF(l, LOTFIELDS.mf);
+      l.date = x.date;
+      if (!amtSame) l.cost = +x.amount;
+      if (!unitsSame) l.units = nu;
+    } else {
+      const acSame = (x.acc || "") === (e.acc || "");
+      if (x.date === e.date && acSame && qtySame && pxSame && chSame) return noChange();
+      const rows = b.items, oldQ = rows.reduce((s, r) => s + r.qty, 0), T = S.base.tax, scale = oldQ ? x.qty / oldQ : 1;
+      rows.forEach((r) => {
+        if (!r.orig) r.orig = pickF(r, RPLFIELDS);
+        const share = oldQ ? r.qty / oldQ : 1 / rows.length;
+        r.date = x.date;
+        r.acc = x.acc;
+        if (!(qtySame && pxSame && chSame)) {
+          const qty = qtySame ? r.qty : r.qty * scale, gross = pxSame && qtySame ? r.gross != null ? r.gross : r.net + (r.chg || 0) : qty * x.price, c = chSame ? r.chg || 0 : chg * share, cost = qtySame ? r.cost : r.cost * scale;
+          r.qty = qtySame ? r.qty : +qty.toFixed(6);
+          r.cost = qtySame ? r.cost : r2c(cost);
+          r.gross = r2c(gross);
+          r.chg = r2c(c);
+          r.net = r2c(gross - c);
+          r.gain = r2c(r.net - r.cost);
+        }
+        if (x.date !== e.date && r.buyDate) {
+          const held = E.daysBetween(r.buyDate, x.date);
+          if (r.b === "ltEq" || r.b === "stEq") r.b = held > T.eqDays ? "ltEq" : "stEq";
+          else if (r.b === "ltOth" || r.b === "stSlab") r.b = held > T.eqDays ? "ltOth" : "stSlab";
+          if (r.held != null) r.held = held;
+        }
+      });
+    }
+    b.items.forEach((o) => {
+      if (o.orig && Object.keys(o.orig).every((f) => eqv(o[f], o.orig[f]))) delete o.orig;
+    });
+    U.edit = null;
+    U.tdraft = null;
+    U.pre = null;
+    U.priceCarry = false;
+    recompute();
+    if (Object.keys(M.errors || {}).length > errBefore) {
+      b.items.forEach((o, i) => {
+        Object.keys(o).forEach((f) => {
+          delete o[f];
+        });
+        Object.assign(o, JSON.parse(was[i]));
+      });
+      recompute();
+      return toast("Not saved: this change would break a later sale of the same stock", "err");
+    }
+    await save();
+    toast("Saved. Totals are updated");
+  }
+  async function revertBook() {
+    const b = bookRef(U.edit);
+    if (!b) return;
+    b.items.forEach((o) => {
+      if (o.orig) {
+        Object.assign(o, o.orig);
+        delete o.orig;
+      }
+    });
+    U.edit = null;
+    U.tdraft = null;
+    U.pre = null;
+    recompute();
+    await save();
+    toast("Reverted to the original book entry");
+  }
+  function carryEdits(oldB, newB) {
+    const eqf = (a, b) => a === b || typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 1e-6;
+    ["lots", "usLots", "mfLots", "rpl"].forEach((k) => {
+      const na = newB[k] || [], used = {};
+      (oldB[k] || []).forEach((o) => {
+        if (!o || !o.orig) return;
+        const j = na.findIndex((n, jj) => !used[jj] && !n.orig && Object.keys(o).every((f) => f === "orig" || f === "bi" || eqf(n[f], f in o.orig ? o.orig[f] : o[f])));
+        if (j < 0) return;
+        used[j] = 1;
+        Object.keys(o).forEach((f) => {
+          if (f !== "orig" && f !== "bi") na[j][f] = o[f];
+        });
+        na[j].orig = JSON.parse(JSON.stringify(o.orig));
+      });
+    });
+  }
+  const edBtn = (a, k) => '<button type="button" class="ed" data-a="' + a + '" data-k="' + esc(k) + '" aria-label="Edit">\u270E</button>';
+  const edTag = (o) => o && o.orig ? ' <span class="tag">edited</span>' : "";
+  function lotEd(l, kind) {
+    if (l.tx) return edBtn("editTx", l.tx);
+    const m = /^[bmu](\d+)$/.exec(l.id || "");
+    return m ? edBtn("editLot", kind + ":" + m[1]) : "";
+  }
+  const rowEd = (r) => r.cls !== "in" ? "" : r.tx ? edBtn("editTx", r.tx) : r.bi != null ? edBtn("editRpl", String(r.bi)) : "";
+  function sellGroups(keep) {
+    const g = {};
+    (M.rpl || []).forEach((r) => {
+      if (r.cls !== "in" || !keep(r)) return;
+      const key = r.tx ? "tx:" + r.tx : "b:" + r.date + "|" + r.name + "|" + (r.acc || "") + "|" + r.src;
+      const o = g[key] || (g[key] = { date: r.date, name: r.name, acc: r.acc || "", qty: 0, net: 0, gain: 0, tx: r.tx || null, bi: null, edited: false });
+      o.qty += r.qty;
+      o.net += r.net;
+      o.gain += r.gain;
+      if (r.orig) o.edited = true;
+      if (!r.tx && r.bi != null && (o.bi == null || r.bi < o.bi)) o.bi = r.bi;
+    });
+    return Object.keys(g).map((k) => g[k]).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  }
+  const sellEd = (g) => g.tx ? edBtn("editTx", g.tx) : g.bi != null ? edBtn("editRpl", String(g.bi)) : "";
+  function soldTbl(name) {
+    const gs = sellGroups((r) => r.name === name);
+    if (!gs.length) return "";
+    return '<div class="sub" style="margin-top:8px">Sold</div>' + tbl(["Date", "Acct", "Qty", "Net sale", "Gain", ""], gs.map((g) => [fd(g.date) + (g.edited ? ' <span class="tag">edited</span>' : ""), esc(g.acc || "\u2014"), q(g.qty), num(g.net, 0), '<span class="' + tc(g.gain) + '">' + srs(g.gain, 0) + "</span>", sellEd(g)]));
+  }
+  function rplHistHtml(qs) {
+    const t = String(qs || "").trim().toLowerCase();
+    let gs = sellGroups((r) => !t || r.name.toLowerCase().indexOf(t) >= 0 || String(r.acc || "").toLowerCase().indexOf(t) >= 0);
+    const total = gs.length;
+    if (gs.length > 40) gs = gs.slice(0, 40);
+    if (!gs.length) return '<div class="sub">No sells match.</div>';
+    return tbl(["Date", "Name", "Acct", "Qty", "Gain", ""], gs.map((g) => [fd(g.date), esc(g.name) + (g.edited ? ' <span class="tag">edited</span>' : ""), esc(g.acc || "\u2014"), q(g.qty), '<span class="' + tc(g.gain) + '">' + srs(g.gain, 0) + "</span>", sellEd(g)])) + (total > gs.length ? '<div class="sub">Showing the latest ' + gs.length + " of " + total + " sells. Type a name to find older ones.</div>" : "");
+  }
+  function rplHistSection() {
+    return '<h2>Sell history \xB7 all years</h2><div class="f"><input id="rplQ" type="search" placeholder="Search a stock or account to edit an old sell" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(U.rplQ || "") + '"></div><div id="rplHist">' + rplHistHtml(U.rplQ || "") + "</div>";
+  }
   function vTrade() {
-    const k = U.tKind, sd = U.tSide, e = U.edit ? S.txns.find((x) => x.id === U.edit) : null;
+    if (isBookEdit() && !bookEditObj(U.edit)) U.edit = null;
+    const k = U.tKind, sd = U.tSide, e = U.edit ? isBookEdit() ? bookEditObj(U.edit) : S.txns.find((x) => x.id === U.edit) : null;
     const dr = U.tdraft && U.tdraft.kind === k && U.tdraft.side === sd && (U.tdraft.edit || null) === (e ? e.id : null) ? U.tdraft.vals : null;
     const v = (f, d) => esc(dr && dr[f] != null ? dr[f] : e && e[f] != null ? e[f] : U.pre && U.pre[f] != null ? U.pre[f] : d == null ? "" : d);
     let h = `<div class="seg">${[["in", "Stock / ETF"], ["mf", "Mutual fund"], ["us", "US stock"]].map(([x, l]) => `<button class="${k === x ? "on" : ""}" data-a="tkind" data-k="${x}">${l}</button>`).join("")}</div><div class="seg">${[["buy", "Buy"], ["sell", "Sell"]].map(([x, l]) => `<button class="${sd === x ? "on" : ""}" data-a="tside" data-k="${x}">${l}</button>`).join("")}</div>`;
-    if (e) h += `<div class="note"><span>Editing ${esc(e.kind === "mf" ? (M.funds[e.code] || {}).short : e.name || e.tk)} \xB7 ${fd(e.date)}</span><button class="btn s sm" data-a="cancelEdit">Cancel</button></div>`;
+    if (e) h += `<div class="note"><span>Editing ${esc(e.kind === "mf" ? (M.funds[e.code] || {}).short : e.name || e.tk)} \xB7 ${fd(e.date)}${isBookEdit() ? " \xB7 pre-loaded book" + (bookEdited(U.edit) ? ", edited" : "") : ""}</span><button class="btn s sm" data-a="cancelEdit">Cancel</button>${isBookEdit() && bookEdited(U.edit) ? '<button class="btn s sm" data-a="revertBook">Revert to original</button>' : ""}</div>`;
     h += `<form data-form="trade" data-edit="${e ? esc(e.id) : ""}" autocomplete="off">`;
     const dt = `<div class="f"><label>Date</label><input name="date" type="date" required value="${v("date", todayIST())}"></div>`;
     if (k === "in") {
       const names = Object.keys(S.base.stocks).filter((n) => !S.base.stocks[n].dead).sort();
-      h += `<div class="f sugw"><label>Stock / ETF</label><input name="name" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a name or symbol, e.g. Grasim" value="${v("name")}"><div class="sub" id="exNameHint"></div><div class="sug hide" id="sugIn"></div></div>`;
+      h += `<div class="f sugw"><label>Stock / ETF</label><input name="name" required${isBookEdit() ? " readonly" : ""} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a name or symbol, e.g. Grasim" value="${v("name")}"><div class="sub" id="exNameHint"></div><div class="sug hide" id="sugIn"></div></div>`;
       const exSel = v("exch") === "BSE" || v("exch") === "NSE" ? v("exch") : (S.base.stocks[v("name")] || {}).exch === "BSE" || e && e.name && (S.base.stocks[e.name] || {}).exch === "BSE" || !v("name") && U.pre && U.pre.name && (S.base.stocks[U.pre.name] || {}).exch === "BSE" ? "BSE" : "NSE";
       h += `<div class="f"><label>Exchange</label><div class="seg" id="exchSeg" style="margin:0"><button type="button" class="${exSel === "NSE" ? "on" : ""}" data-a="exch" data-k="NSE">NSE</button><button type="button" class="${exSel === "BSE" ? "on" : ""}" data-a="exch" data-k="BSE">BSE</button></div><input type="hidden" name="exch" value="${exSel}"><input type="hidden" name="mcid" value="${v("mcid")}"></div>`;
       h += `<div class="f"><label>Account</label><select name="acc" required><option value="">\u2014</option>${ACC().map((a) => `<option${v("acc") === a ? " selected" : ""}>${a}</option>`).join("")}</select></div>`;
@@ -2020,7 +2257,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       if (sd === "buy") h += `<div id="navNote" class="sub" style="margin:-2px 0 6px"></div>`;
     } else {
       const tks = Object.keys(S.base.us).sort();
-      h += `<div class="f sugw"><label>Ticker</label><input name="tk" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ticker or company, e.g. Microsoft" value="${v("tk")}" style="text-transform:uppercase"><div class="sug hide" id="sugUs"></div></div>`;
+      h += `<div class="f sugw"><label>Ticker</label><input name="tk" required${isBookEdit() ? " readonly" : ""} autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ticker or company, e.g. Microsoft" value="${v("tk")}" style="text-transform:uppercase"><div class="sug hide" id="sugUs"></div></div>`;
       h += `<div class="two"><div class="f"><label>Qty</label><input name="qty" type="number" step="any" inputmode="decimal" required value="${v("qty")}"></div><div class="f"><label>Price $</label><input name="price" type="number" step="any" inputmode="decimal" required value="${v("price")}"></div></div>`;
       h += `<div class="two">${dt}<div class="f"><label>USD/INR</label><input name="fx" type="number" step="any" inputmode="decimal" value="${v("fx", M.fx)}"></div></div><div class="f"><label>Charges $</label><input name="charges" type="number" step="any" inputmode="decimal" value="${v("charges")}"></div>`;
     }
@@ -2170,7 +2407,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         if (fi && !fi.value) fi.placeholder = f.nav;
       }
     }
-    if (x.side === "sell" && !validate(x)) {
+    if (x.side === "sell" && !isBookEdit() && !validate(x)) {
       const r = tryTx(x);
       if (r.err) h += `<div class="err">${esc(r.err)}</div>`;
       else if (r.rows.length) {
@@ -2183,6 +2420,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   }
   async function submitTrade(form) {
     const x = readTrade(form);
+    if (isBookEdit()) return saveBook(x, form);
     if (x.kind === "in") await resolveInName(x, form);
     const er = validate(x);
     if (er) return toast(er, "err");
@@ -3051,6 +3289,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       U.tSide = k;
       U.pre = null;
       U.tdraft = null;
+      if (isBookEdit()) U.edit = null;
     } else if (a === "exch") {
       const f = el.closest("form");
       if (f) {
@@ -3094,6 +3333,31 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     } else if (a === "cancelEdit") {
       U.edit = null;
       U.tdraft = null;
+    } else if (a === "editLot") {
+      U.tab = "trade";
+      U.tKind = String(k).split(":")[0];
+      U.tSide = "buy";
+      U.edit = "book:lot:" + k;
+      U.pre = null;
+      U.tdraft = null;
+      U.priceCarry = false;
+      U.autoPx = null;
+      window.scrollTo(0, 0);
+    } else if (a === "editRpl") {
+      const idx = rplGroupIdx(+k);
+      if (!idx.length) return;
+      U.tab = "trade";
+      U.tKind = "in";
+      U.tSide = "sell";
+      U.edit = "book:rpl:" + idx.join(",");
+      U.pre = null;
+      U.tdraft = null;
+      U.priceCarry = false;
+      U.autoPx = null;
+      window.scrollTo(0, 0);
+    } else if (a === "revertBook") {
+      await revertBook();
+      return;
     } else if (a === "delTx") {
       if (!confirm("Delete this transaction?")) return;
       S.txns = S.txns.filter((t) => t.id !== k);
@@ -3136,6 +3400,13 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       U.msg = { t: "Reset done", k: "ok" };
     } else return;
     render();
+  });
+  document.addEventListener("input", (ev) => {
+    if (ev.target && ev.target.id === "rplQ") {
+      U.rplQ = ev.target.value;
+      const box = document.getElementById("rplHist");
+      if (box) box.innerHTML = rplHistHtml(U.rplQ);
+    }
   });
   document.addEventListener("change", (ev) => {
     const el = ev.target;
@@ -3290,7 +3561,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       try {
         const b = JSON.parse(JSON.stringify(SEED));
         delete b.txns;
+        const oldBase = S.base;
         S.base = b;
+        try {
+          carryEdits(oldBase, b);
+        } catch (_) {
+        }
         S.meta.refresh = {};
         S.txns = keep.concat((SEED.txns || []).map((t) => Object.assign({}, t)));
         U.msg = { t: "Book updated to the latest snapshot", k: "ok" };
