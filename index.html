@@ -160,6 +160,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .sug .sugi:last-child{border-bottom:0}
 .sug .sugi:active{background:var(--card)}
 .sug .sy{color:var(--tx2);font-size:13px;white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -188,9 +189,20 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     if (!m) return s || "";
     return m[3] + "-" + String(MON.indexOf(m[2][0].toUpperCase() + m[2].slice(1).toLowerCase()) + 1).padStart(2, "0") + "-" + m[1].padStart(2, "0");
   }
-  function nseCharges(side, qty, price, set) {
-    const gross = qty * price, brok = set && set.brokerage != null ? +set.brokerage : 20, dp = set && set.dp != null ? +set.dp : 23.6;
-    const stt = r2(gross * 1e-3), exch = r2(gross * 306.99 / 1e7), ipft = r2(gross * 0.01 / 1e7), sebi = r2(gross * 10 / 1e7);
+  const metalSym = (s) => !!s && (/GOLD|SILVER/.test(s) && /ETF|BEES|SHARE|CASE/.test(s) || /GOLD$|SILVER$|SILV$/.test(s) && /^(SETF|Q|AXIS|HDFC|BSLG|LICMF|IVZIN|SB[^A-Z]|TATA?|E)/.test(s) || /^(GOLD|SILVER)[0-9]+$/.test(s) || s === "EGOLD");
+  function isMetalEtf(o) {
+    if (!o) return false;
+    if (typeof o === "string") o = { name: o };
+    if (o.gold === true) return true;
+    const cap = String(o.cap || ""), name = String(o.name || ""), sym = String(o.sym || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (/\b(gold|silver)\b/i.test(cap) && /etf|bees/i.test(cap)) return true;
+    if (/\b(gold|silver)\b/i.test(name) && /\b(etf|bees|exchange traded fund)\b/i.test(name)) return true;
+    const nm = name.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return !!sym && metalSym(sym) || !!nm && nm.length <= 12 && metalSym(nm);
+  }
+  function nseCharges(side, qty, price, set, inst) {
+    const gross = qty * price, brok = set && set.brokerage != null && set.brokerage !== "" && isFinite(+set.brokerage) ? Math.max(0, +set.brokerage) : 20, dp = set && set.dp != null ? +set.dp : 23.6;
+    const stt = isMetalEtf(inst) ? 0 : r2(gross * 1e-3), exch = r2(gross * 306.99 / 1e7), ipft = r2(gross * 0.01 / 1e7), sebi = r2(gross * 10 / 1e7);
     const gst = r2(0.18 * (brok + exch + ipft + sebi)), stamp = side === "buy" ? r2(gross * 15e-5) : 0, dpc = side === "sell" ? dp : 0;
     const total = r2(brok + stt + exch + ipft + sebi + gst + stamp + dpc);
     return { gross: r2(gross), brokerage: brok, stt, exchange: exch, ipft, sebi, gst, stamp, dp: dpc, total };
@@ -277,7 +289,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
             errors[x.id] = "Account missing";
             continue;
           }
-          const ch = x.charges === "" || x.charges == null ? nseCharges(x.side, +x.qty, +x.price, set).total : +x.charges;
+          const ch = x.charges === "" || x.charges == null ? nseCharges(x.side, +x.qty, +x.price, set, { name, sym: st.sym || x.sym, cap: st.cap, gold: st.gold || x.cap === "Gold ETF" }).total : +x.charges;
           if (x.side === "buy") {
             inLots.push({ name, acc: x.acc, date: x.date, qty: +x.qty, px: +x.price, cost: +x.qty * +x.price + ch, id: "t" + x.id, tx: x.id });
           } else {
@@ -574,7 +586,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const z = zoneParts(ms, "America/New_York");
     return z.wd >= 1 && z.wd <= 5 && z.min >= 565 && z.min <= 970;
   }
-  G.PFE = { compute, matchSeedLots, stockView, txScope, fyRows, fyTax, fyOf, nseCharges, parseAmfi, parseAmfiHist, parseYahoo, parseMc, parseCnbc, parseMfapi, parseNps, parseFx, nseOpen, usOpen, todayISO, daysBetween, dmyToIso, isDebt, isOthMf, r2 };
+  G.PFE = { compute, matchSeedLots, stockView, txScope, fyRows, fyTax, fyOf, nseCharges, isMetalEtf, parseAmfi, parseAmfiHist, parseYahoo, parseMc, parseCnbc, parseMfapi, parseNps, parseFx, nseOpen, usOpen, todayISO, daysBetween, dmyToIso, isDebt, isOthMf, r2 };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 <script>(function() {
@@ -1447,7 +1459,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     try {
       const f = document.querySelector("form[data-form=trade]");
       if (!f) return;
-      U.tdraft = { kind: U.tKind, side: U.tSide, edit: U.edit || null, vals: Object.fromEntries(new FormData(f).entries()) };
+      U.tdraft = { kind: U.tKind, side: U.tSide, edit: f.dataset.edit || null, vals: Object.fromEntries(new FormData(f).entries()) };
     } catch (_) {
     }
   }
@@ -1757,7 +1769,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   };
   const priceUntouched = (f) => {
     const el = f.querySelector("[name=price]");
-    return el && (!el.value || el.dataset.auto === "1" || !!U.priceCarry || U.autoPx != null && String(el.value) === String(U.autoPx));
+    return !U.edit && el && (!el.value || el.dataset.auto === "1" || !!U.priceCarry || U.autoPx != null && String(el.value) === String(U.autoPx));
   };
   function setExch(f, ex) {
     const h = f.querySelector("[name=exch]");
@@ -1830,7 +1842,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const d = j && j.data || {};
     if (d.BSEID && !st.bse) st.bse = String(d.BSEID);
     if (d.NSEID && !st.nse) st.nse = String(d.NSEID).toUpperCase();
-    if (symEl) {
+    if (symEl && !U.edit) {
       const want = ex === "BSE" ? st.bse : st.nse;
       if (want) symEl.value = want;
     }
@@ -1985,7 +1997,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const v = (f, d) => esc(dr && dr[f] != null ? dr[f] : e && e[f] != null ? e[f] : U.pre && U.pre[f] != null ? U.pre[f] : d == null ? "" : d);
     let h = `<div class="seg">${[["in", "Stock / ETF"], ["mf", "Mutual fund"], ["us", "US stock"]].map(([x, l]) => `<button class="${k === x ? "on" : ""}" data-a="tkind" data-k="${x}">${l}</button>`).join("")}</div><div class="seg">${[["buy", "Buy"], ["sell", "Sell"]].map(([x, l]) => `<button class="${sd === x ? "on" : ""}" data-a="tside" data-k="${x}">${l}</button>`).join("")}</div>`;
     if (e) h += `<div class="note"><span>Editing ${esc(e.kind === "mf" ? (M.funds[e.code] || {}).short : e.name || e.tk)} \xB7 ${fd(e.date)}</span><button class="btn s sm" data-a="cancelEdit">Cancel</button></div>`;
-    h += `<form data-form="trade" autocomplete="off">`;
+    h += `<form data-form="trade" data-edit="${e ? esc(e.id) : ""}" autocomplete="off">`;
     const dt = `<div class="f"><label>Date</label><input name="date" type="date" required value="${v("date", todayIST())}"></div>`;
     if (k === "in") {
       const names = Object.keys(S.base.stocks).filter((n) => !S.base.stocks[n].dead).sort();
@@ -1994,7 +2006,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       h += `<div class="f"><label>Exchange</label><div class="seg" id="exchSeg" style="margin:0"><button type="button" class="${exSel === "NSE" ? "on" : ""}" data-a="exch" data-k="NSE">NSE</button><button type="button" class="${exSel === "BSE" ? "on" : ""}" data-a="exch" data-k="BSE">BSE</button></div><input type="hidden" name="exch" value="${exSel}"><input type="hidden" name="mcid" value="${v("mcid")}"></div>`;
       h += `<div class="f"><label>Account</label><select name="acc" required><option value="">\u2014</option>${ACC().map((a) => `<option${v("acc") === a ? " selected" : ""}>${a}</option>`).join("")}</select></div>`;
       h += `<div class="two"><div class="f"><label>Qty</label><input name="qty" type="number" step="any" inputmode="decimal" required value="${v("qty")}"></div><div class="f"><label>Price \u20B9</label><input name="price" type="number" step="any" inputmode="decimal" required value="${v("price")}"><div class="sub" id="pxExchNote"></div></div></div>`;
-      h += `<div class="two">${dt}<div class="f"><label>Charges \u20B9 (blank = auto)</label><input name="charges" type="number" step="any" inputmode="decimal" value="${v("charges")}"></div></div>`;
+      const brokDef = e && (e.charges === "" || e.charges == null) ? brokDefault() : acctBrokerage(v("acc"), +v("qty") * +v("price"));
+      h += `<div class="two"><div class="f"><label>Brokerage \u20B9 (auto charges)</label><input name="brokerage" type="number" step="any" min="0" inputmode="decimal" value="${v("brokerage", brokDef)}"></div>${dt}</div>`;
+      h += `<div class="f"><label>Charges \u20B9 (blank = auto)</label><input name="charges" type="number" step="any" inputmode="decimal" value="${v("charges")}"></div>`;
       h += `<div id="newStock" class="two hide"><div class="f"><label id="symLbl">Symbol</label><input name="sym" autocomplete="off" autocapitalize="characters" value="${v("sym")}"><div class="sub" id="symHint"></div></div><div class="f"><label>Market cap</label><select name="cap">${["Large", "Mid", "Small", "Gold ETF", "Unclassified"].map((c) => `<option${v("cap") === c ? " selected" : ""}>${c}</option>`).join("")}</select></div></div>`;
     } else if (k === "mf") {
       const fs = Object.values(S.base.funds).sort((a, b) => a.short.localeCompare(b.short));
@@ -2024,7 +2038,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         let ph = err ? `<div class="err">${esc(err)}</div>` : "";
         if (inb) ph += `<div class="note"><span>Already in book: this buy is already in the pre-loaded book, so it is not counted again. It stays saved here and can be deleted.</span></div>`;
         if (x.kind === "in") {
-          const c = x.charges === "" || x.charges == null ? E.nseCharges(x.side, +x.qty, +x.price, S.settings) : null;
+          const c = x.charges === "" || x.charges == null ? E.nseCharges(x.side, +x.qty, +x.price, S.settings, chargeInst(x)) : null;
           ph += `<div class="kv"><div>Gross</div><div>${rs(+x.qty * +x.price, 2)}</div><div>Charges</div><div>${c ? rs(c.total, 2) + " (auto)" : rs(+x.charges, 2)}</div></div>`;
           if (c) ph += chargesKv(c);
         }
@@ -2035,6 +2049,34 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     });
     return h;
   }
+  function chargeInst(x) {
+    const kn = x.sym ? stockBySym(x.sym) : null;
+    const st = x.name && S.base.stocks[x.name] || kn && S.base.stocks[kn] || {};
+    return { name: x.name || st.name || "", sym: st.sym || x.sym || "", cap: st.cap || x.cap || "", gold: !!st.gold || x.cap === "Gold ETF" };
+  }
+  const flatBrokAcct = (a) => /_u$/.test(String(a || ""));
+  const zeroBrokAcct = (a) => /_sk$/.test(String(a || ""));
+  const pct55Acct = (a) => !!a && !/_/.test(String(a));
+  const r2b = (x) => Math.round(+(x * 100).toFixed(6)) / 100;
+  function acctBrokerage(acc, gross) {
+    if (flatBrokAcct(acc)) return 20;
+    if (zeroBrokAcct(acc)) return 0;
+    if (!(gross > 0)) return "";
+    if (pct55Acct(acc)) return r2b(Math.max(25, gross * 25e-4));
+    return r2b(Math.min(20, Math.max(5, gross * 1e-3)));
+  }
+  const brokDefault = () => S.settings && S.settings.brokerage != null && S.settings.brokerage !== "" && isFinite(+S.settings.brokerage) ? +S.settings.brokerage : 20;
+  function formBrokerage(form) {
+    const el = form && form.querySelector("[name=brokerage]");
+    if (!el || String(el.value).trim() === "") {
+      const accEl = form && form.querySelector("[name=acc]"), q2 = form && form.querySelector("[name=qty]"), p = form && form.querySelector("[name=price]");
+      const d = acctBrokerage(accEl ? accEl.value : "", (q2 ? +q2.value : 0) * (p ? +p.value : 0));
+      return d === "" ? brokDefault() : d;
+    }
+    const n = +el.value;
+    return isFinite(n) && n >= 0 ? n : brokDefault();
+  }
+  const autoSet = (form) => ({ ...S.settings || {}, brokerage: formBrokerage(form) });
   function chargesKv(c) {
     return `<div class="kv" style="margin-top:4px"><div>Brokerage</div><div>${rs(c.brokerage, 2)}</div><div>STT</div><div>${rs(c.stt, 2)}</div><div>Exchange + IPFT</div><div>${rs(c.exchange + c.ipft, 2)}</div><div>SEBI</div><div>${rs(c.sebi, 2)}</div><div>GST</div><div>${rs(c.gst, 2)}</div>${c.stamp ? `<div>Stamp duty</div><div>${rs(c.stamp, 2)}</div>` : ""}${c.dp ? `<div>DP</div><div>${rs(c.dp, 2)}</div>` : ""}<div>Total</div><div>${rs(c.total, 2)}</div></div>`;
   }
@@ -2106,7 +2148,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     }
     let h = "";
     if (U.tKind === "in" && x.qty > 0 && x.price > 0) {
-      const c = E.nseCharges(x.side, x.qty, x.price, S.settings);
+      const c = E.nseCharges(x.side, x.qty, x.price, autoSet(form), chargeInst(x));
       h += `<div class="kv"><div>Gross</div><div>${rs(c.gross, 2)}</div><div>${x.charges === "" ? "Charges (auto)" : "Charges"}</div><div>${rs(x.charges === "" ? c.total : x.charges, 2)}</div><div>${x.side === "buy" ? "All-in cost" : "Net proceeds"}</div><div>${rs(c.gross + (x.side === "buy" ? 1 : -1) * (x.charges === "" ? c.total : x.charges), 2)}</div></div>`;
       if (x.charges === "") h += chargesKv(c);
       if (x.side === "sell" && x.name && x.acc) {
@@ -2147,6 +2189,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     x.id = U.edit || "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     x.at = U.edit ? (S.txns.find((t) => t.id === U.edit) || {}).at || (/* @__PURE__ */ new Date()).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
     if (x.kind === "mf" && x.side === "sell" && !x.units && x.amount && x.nav) x.units = +(x.amount / x.nav).toFixed(3);
+    if (x.kind === "in" && x.charges === "" && formBrokerage(form) !== brokDefault()) x.charges = E.nseCharges(x.side, x.qty, x.price, autoSet(form), chargeInst(x)).total;
     const r = tryTx(x);
     if (r.err) return toast(r.err, "err");
     if (x.kind === "in" && !S.base.stocks[x.name]) {
@@ -2921,6 +2964,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     window.scrollTo(0, sy);
     const tf = document.querySelector("form[data-form=trade]");
     if (tf) {
+      markBrokerage(tf);
       preview(tf);
       mfNavKick(false);
     }
@@ -3043,6 +3087,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       U.tSide = x.side;
       U.edit = k;
       U.pre = null;
+      U.tdraft = null;
+      U.priceCarry = false;
+      U.autoPx = null;
       window.scrollTo(0, 0);
     } else if (a === "cancelEdit") {
       U.edit = null;
@@ -3116,6 +3163,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         U.priceCarry = false;
         U.autoPx = null;
       }
+      if (U.tKind === "in" && n === "brokerage") ev.target.dataset.manual = ev.target.value === "" ? "" : "1";
+      if (U.tKind === "in" && (n === "qty" || n === "price" || n === "brokerage")) syncBrokerage(f, false);
       if (n === "tk" && U.tKind === "us") sugInput("us", ev.target.value);
     }
   });
@@ -3137,10 +3186,27 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   document.addEventListener("change", (ev) => {
     const f = ev.target.closest && ev.target.closest("form[data-form=trade]");
     if (f && ev.target.tagName === "SELECT") {
+      if (ev.target.name === "acc" && U.tKind === "in") syncBrokerage(f, true);
       mfFormInput(ev.target);
       preview(f);
     }
   });
+  function markBrokerage(f) {
+    const b = f.querySelector("[name=brokerage]");
+    if (!b || b.dataset.manual || f.dataset.edit) return;
+    const accEl = f.querySelector("[name=acc]"), q2 = f.querySelector("[name=qty]"), p = f.querySelector("[name=price]");
+    const d = acctBrokerage(accEl ? accEl.value : "", (q2 ? +q2.value : 0) * (p ? +p.value : 0));
+    if (b.value !== "" && (d === "" || Math.abs(+b.value - d) > 1e-9)) b.dataset.manual = "1";
+  }
+  function syncBrokerage(f, accChanged) {
+    const b = f.querySelector("[name=brokerage]");
+    if (!b) return;
+    if (b.dataset.manual === "1" || f.dataset.edit && !accChanged && b.dataset.manual !== "0") return;
+    const accEl = f.querySelector("[name=acc]"), q2 = f.querySelector("[name=qty]"), p = f.querySelector("[name=price]");
+    const d = acctBrokerage(accEl ? accEl.value : "", (q2 ? +q2.value : 0) * (p ? +p.value : 0));
+    b.value = d === "" ? "" : String(d);
+    if (d === "") b.placeholder = flatBrokAcct(accEl && accEl.value) ? "20" : zeroBrokAcct(accEl && accEl.value) ? "0" : "0.1% (min 5, max 20)";
+  }
   document.addEventListener("submit", async (ev) => {
     const f = ev.target;
     ev.preventDefault();
