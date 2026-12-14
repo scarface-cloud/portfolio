@@ -427,9 +427,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const usH = {};
     for (const l of usLots) {
       const u = us[l.tk];
-      const h = usH[l.tk] || (usH[l.tk] = { ...u, qty: 0, cost: 0, lots: [] });
+      const h = usH[l.tk] || (usH[l.tk] = { ...u, qty: 0, cost: 0, costInr: 0, lots: [] });
       h.qty += l.qty;
       h.cost += l.cost;
+      h.costInr += l.cost * (+l.fx > 0 ? +l.fx : fxNow);
       h.lots.push(l);
     }
     Object.values(usH).forEach((h) => {
@@ -830,7 +831,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       if (gold.length) C.push({ k: "gold", label: "Gold ETF", inv: sum(gold, "inv"), val: sum(gold, "val"), day: sum(gold, "day"), dayBase: sum(gold, "dayBase"), col: "#C9A227" });
     }
     if (showMf) C.push({ k: "mf", label: "Mutual funds", inv: sum(mf, "cost"), val: sum(mf, "val"), day: sum(mf, "day"), dayBase: sum(mf, "dayBase"), col: "#7B4FD6" });
-    if (showUs) C.push({ k: "us", label: "US stocks", inv: sum(us, "cost") * fx, val: sum(us, "val") * fx, day: sum(us, "day") * fx, dayBase: sum(us, "dayBase") * fx, col: "#E0479E" });
+    if (showUs) C.push({ k: "us", label: "US stocks", inv: sum(us, "costInr"), val: sum(us, "val") * fx, day: sum(us, "day") * fx, dayBase: sum(us, "dayBase") * fx, col: "#E0479E" });
     if (showFd) C.push({ k: "fd", label: "FD / PPF", inv: sum(M.fds, "cost"), val: sum(M.fds, "val"), day: 0, dayBase: 0, col: "#F2A900" });
     if (showRet) {
       C.push({ k: "pf", label: "PF", inv: M.ret.pf, val: M.ret.pf, day: 0, dayBase: 0, col: "#0E7C66" });
@@ -1311,7 +1312,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     rows.forEach((u) => {
       const id = "hu:" + u.tk;
       h += `<div class="row" data-a="panel" data-k="${id}"><div class="a"><span class="n">${esc(u.short)} <span class="tag">${esc(u.tk)}</span></span><span class="vr">${usd(u.val, 0)}${invTxt(u.cost, (v) => usd(v, 0))}</span></div><div class="m"><span>${q(u.qty)} \xB7 ${usd(u.price)} vs ${usd(u.cost / u.qty)}</span><span class="${tc(u.pnl)}">${u.pnl >= 0 ? "+" : ""}${usd(u.pnl, 0)} (${pc(u.pp)})</span></div>${dayLine(u.prev > 0 && u.ok ? u.day : null, u.prev > 0 && u.ok ? u.dayBase : 0, (v) => usd(v, 2), u.prev > 0 ? `prev ${usd(u.prev)}` : "")}</div>`;
-      if (U.panel === id) h += panel(id, tbl(["Date", "Qty", "Cost $", "FX", "Held", ""], [...u.lots].sort((a, b) => a.date < b.date ? -1 : 1).map((l) => [fd(l.date) + edTag(l), q(l.qty), num(l.cost, 2), l.fx ? (+l.fx).toFixed(2) : "\u2014", ageTxt(E.daysBetween(l.date, M.today)), lotEd(l, "us")])) + priceForm("us", u.tk, u.price) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="us|buy|${esc(u.tk)}">Buy</button><button class="btn s sm" data-a="pre" data-k="us|sell|${esc(u.tk)}">Sell</button></div>`);
+      if (U.panel === id) h += panel(id, tbl(["Date", "Qty", "Price $", "Chg $", "Cost $", "FX", ""], [...u.lots].sort((a, b) => a.date < b.date ? -1 : 1).map((l) => [fd(l.date) + edTag(l) + '<br><span class="sub">' + ageTxt(E.daysBetween(l.date, M.today)) + "</span>", q(l.qty), num(l.px, 2), num(Math.max(0, l.cost - l.qty * l.px), 2), num(l.cost, 2), l.fx ? (+l.fx).toFixed(2) : "\u2014", lotEd(l, "us")])) + priceForm("us", u.tk, u.price) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="us|buy|${esc(u.tk)}">Buy</button><button class="btn s sm" data-a="pre" data-k="us|sell|${esc(u.tk)}">Sell</button></div>`);
     });
     return h;
   }
@@ -1358,7 +1359,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       const mI = mf.reduce((s, r) => s + r.cost, 0), mV = mf.reduce((s, r) => s + r.val, 0), mD = mf.reduce((s, r) => s + r.day, 0);
       h += `<h2>Mutual funds</h2>` + holdTiles(mI, mV, mD, mf.length + " funds") + listMf(mf);
       const uI = us.reduce((s, r) => s + r.cost, 0), uV = us.reduce((s, r) => s + r.val, 0), uD = us.reduce((s, r) => s + r.day, 0);
-      h += `<h2>US stocks</h2><div class="grid">${tile("h:usinv", "Invested", usd(uI, 0), sh(uI * M.fx))}${tile("h:usval", "Value", usd(uV, 0), sh(uV * M.fx))}${tile("h:uspnl", "P&L", (uV - uI >= 0 ? "+" : "") + usd(uV - uI, 0), pc(uI ? (uV - uI) / uI * 100 : 0), tc(uV - uI))}${tile("h:usday", "Day", (uD >= 0 ? "+" : "") + usd(uD, 0), ssh(uD * M.fx), tc(uD))}</div><div class="sub">USD/INR ${M.fx}</div>` + listUs(us);
+      h += `<h2>US stocks</h2><div class="grid">${tile("h:usinv", "Invested", usd(uI, 0), sh(us.reduce((s, r) => s + r.costInr, 0)))}${tile("h:usval", "Value", usd(uV, 0), sh(uV * M.fx))}${tile("h:uspnl", "P&L", (uV - uI >= 0 ? "+" : "") + usd(uV - uI, 0), pc(uI ? (uV - uI) / uI * 100 : 0), tc(uV - uI))}${tile("h:usday", "Day", (uD >= 0 ? "+" : "") + usd(uD, 0), ssh(uD * M.fx), tc(uD))}</div><div class="sub">USD/INR ${M.fx}</div>` + listUs(us);
       const fI = fds.reduce((s, x) => s + x.cost, 0), fV = fds.reduce((s, x) => s + x.val, 0), fM = fds.reduce((s, x) => s + x.matAmt, 0);
       h += `<h2>FD / PPF</h2><div class="grid">${tile("h:fdinv", "Invested", sh(fI), fds.length + " deposits")}${tile("h:fdval", "Value", sh(fV), "as of " + fd(S.base.asOf.fd))}${tile("h:fdpnl", "Accrued", ssh(fV - fI), pc(fI ? (fV - fI) / fI * 100 : 0), "g")}${tile("h:fdmat", "At maturity", sh(fM), "")}</div>` + listFd();
       h += `<h2>Retirement</h2>` + listRet().h;
@@ -1403,7 +1404,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     } else if (tab === "us") {
       const rows = usRows();
       const tI = rows.reduce((s, r) => s + r.cost, 0), tV = rows.reduce((s, r) => s + r.val, 0), tD = rows.reduce((s, r) => s + r.day, 0);
-      h += `<div class="grid">${tile("h:inv", "Invested", usd(tI, 0), sh(tI * M.fx))}${tile("h:val", "Value", usd(tV, 0), sh(tV * M.fx))}${tile("h:pnl", "P&L", (tV - tI >= 0 ? "+" : "") + usd(tV - tI, 0), pc(tI ? (tV - tI) / tI * 100 : 0), tc(tV - tI))}${tile("h:day", "Day", (tD >= 0 ? "+" : "") + usd(tD, 0), ssh(tD * M.fx), tc(tD))}</div><div class="sub">USD/INR ${M.fx}</div>` + holdCharts("us", packSlices(rows.map((u) => ({ k: u.tk, label: u.short, val: u.val * M.fx }))), [{ k: "us", label: "US stocks", inv: tI * M.fx, val: tV * M.fx }], rows.map((u) => ({ k: u.tk, label: u.short, pp: u.pp, val: u.val * M.fx }))) + holdSortSel() + listUs(rows);
+      h += `<div class="grid">${tile("h:inv", "Invested", usd(tI, 0), sh(rows.reduce((s, r) => s + r.costInr, 0)))}${tile("h:val", "Value", usd(tV, 0), sh(tV * M.fx))}${tile("h:pnl", "P&L", (tV - tI >= 0 ? "+" : "") + usd(tV - tI, 0), pc(tI ? (tV - tI) / tI * 100 : 0), tc(tV - tI))}${tile("h:day", "Day", (tD >= 0 ? "+" : "") + usd(tD, 0), ssh(tD * M.fx), tc(tD))}</div><div class="sub">USD/INR ${M.fx}</div>` + holdCharts("us", packSlices(rows.map((u) => ({ k: u.tk, label: u.short, val: u.val * M.fx }))), [{ k: "us", label: "US stocks", inv: rows.reduce((s, r) => s + r.costInr, 0), val: tV * M.fx }], rows.map((u) => ({ k: u.tk, label: u.short, pp: u.pp, val: u.val * M.fx }))) + holdSortSel() + listUs(rows);
     } else if (tab === "fd") {
       hView = "fd";
       const f = M.fds, c = f.reduce((s, x) => s + x.cost, 0), v = f.reduce((s, x) => s + x.val, 0), mt = f.reduce((s, x) => s + x.matAmt, 0);
