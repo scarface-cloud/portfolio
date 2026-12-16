@@ -1408,7 +1408,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         const oth = E.isOthMf(f.cat);
         h += panel(id, `<div class="kv"><div>Units</div><div>${+f.units.toFixed(3)}</div><div>Avg NAV</div><div>${num(f.cost / f.units, 4)}</div><div>Invested</div><div>${rs(f.cost, 2)}</div><div>AMFI code</div><div>${f.code}</div>${f.prev ? `<div>Prev NAV</div><div>${num(f.prev, 4)} (${esc(f.prevDate)})</div>` : ""}</div>` + tbl(["Date", "Units", "Cost", "Held", "Term", ""], [...f.lots].sort((a, b) => a.date < b.date ? -1 : 1).map((l) => {
           const d = E.daysBetween(l.date, M.today);
-          return [fd(l.date) + edTag(l), +l.units.toFixed(3), num(l.cost, 0), ageTxt(d), E.isDebt(f.cat) ? "ST" : d > (oth ? 730 : 365) ? "LT" : "ST", lotEd(l, "mf")];
+          return [fd(l.date) + edTag(l) + (l.sip ? ' <span class="tag">SIP</span>' : ""), +l.units.toFixed(3), num(l.cost, 0), ageTxt(d), E.isDebt(f.cat) ? "ST" : d > (oth ? 730 : 365) ? "LT" : "ST", lotEd(l, "mf")];
         })) + priceForm("mf", f.code, f.nav) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="mf|buy|${f.code}">Buy</button><button class="btn s sm" data-a="pre" data-k="mf|sell|${f.code}">Sell</button></div>`);
       }
     });
@@ -2581,6 +2581,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const st = S.settings, rf = S.meta.refresh || {};
     let h = `<h1>Prices</h1><div class="btns"><button class="btn" data-a="refresh"${U.busy ? " disabled" : ""}>${U.busy ? "Refreshing\u2026" : "Refresh prices"}</button></div>`;
     h += `<div class="kv">${[["in", "NSE stocks"], ["us", "US stocks + FX"], ["mf", "Mutual fund NAVs"], ["nps", "NPS NAVs"]].map(([k, l]) => `<div>${l}</div><div>${rf[k] && rf[k].txt ? esc(rf[k].txt) : "\u2014"}${rf[k] && rf[k].at ? `<div class="sub">fetched ${esc(fmtIST(rf[k].at))} IST${rf[k].err ? ` \xB7 last try failed (${esc(rf[k].err)}), kept saved` : ""}</div>` : rf[k] && rf[k].err ? `<div class="sub">failed (${esc(rf[k].err)})</div>` : ""}</div>`).join("")}</div><div class="sub">Sources: Moneycontrol (NSE), CNBC (US), open.er-api.com (USD/INR), mfapi.in (AMFI NAVs), npsnav.in (NPS). Holdings and trades are never changed by a refresh.</div>`;
+    try {
+      h += sipPanelHtml();
+    } catch (_) {
+    }
     h += `<h2>Backup</h2><div class="kv"><div>Last export</div><div>${S.meta.lastExport ? new Date(S.meta.lastExport).toLocaleString("en-IN") : "\u2014"}</div><div>Transactions</div><div>${S.txns.length}</div><div>Storage</div><div id="pst">\u2026</div></div><div class="btns"><button class="btn" data-a="export">Export</button>${navigator.canShare ? '<button class="btn s" data-a="share">Share backup</button>' : ""}<label class="btn s" style="color:var(--tx)">Import<input type="file" accept="application/json,.json" data-a="import" style="display:none"></label></div>`;
     if (U.install) h += `<div class="btns"><button class="btn" data-a="install">Install app</button></div>`;
     h += `<h2>Settings</h2><form data-form="set"><div class="two"><div class="f"><label>Brokerage \u20B9/order</label><input name="brokerage" type="number" step="any" value="${st.brokerage}"></div><div class="f"><label>DP on sells \u20B9</label><input name="dp" type="number" step="any" value="${st.dp}"></div></div><div class="two"><div class="f"><label>New-regime income slab</label><select name="slab">${SLABS.map(([s, r]) => `<option value="${s}"${+st.slab === s ? " selected" : ""}>${s}% \xB7 ${r} (+4% cess = ${slabEff(s)}%)</option>`).join("")}</select></div><div class="f"><label>Surcharge %</label><input name="sur" type="number" step="any" value="${st.sur}"></div></div><div class="f"><label><input name="live" type="checkbox" style="width:auto"${st.live !== false ? " checked" : ""}> Auto-refresh prices (on open, every 5 min in market hours)</label></div><div class="f"><label>Optional own proxy, fallback only (\u2026{url}\u2026)</label><input name="proxy" value="${esc(st.proxy)}" placeholder="not needed; leave empty"></div><div class="btns"><button class="btn s">Save settings</button></div></form>`;
@@ -3201,6 +3205,13 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         rfPut(g, { tried: now, err: navigator.onLine === false ? "offline" : String(e && e.message || e) });
       }
       rfPut(g, { tried: now });
+    }
+    if (groups.includes("mf") && res.mf) {
+      try {
+        const n = await sipSync({ fetch: true });
+        if (n) U.msg = { t: "Auto SIP: " + n + " instalment" + (n > 1 ? "s" : "") + " added", k: "ok" };
+      } catch (_) {
+      }
     }
     U.busy = false;
     recompute();
@@ -3868,7 +3879,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         if (o.op === "addLot" && LOTK[k] && o.lot) {
           const arr = S.base[LOTK[k]] = S.base[LOTK[k]] || [];
           const key = k === "us" ? "tk" : k === "mf" ? "code" : "name";
-          const dup = arr.some((l) => String(l[key]) === String(o.lot[key]) && l.date === o.lot.date && Math.abs(+l.qty - +o.lot.qty) < 1e-6 && (k !== "in" || !o.lot.acc || l.acc === o.lot.acc));
+          const dup = arr.some((l) => String(l[key]) === String(o.lot[key]) && l.date === o.lot.date && Math.abs(+(l.qty != null ? l.qty : l.units) - +(o.lot.qty != null ? o.lot.qty : o.lot.units)) < 1e-6 && (k !== "in" || !o.lot.acc || l.acc === o.lot.acc));
           if (dup) {
             lines.push({ t: `Add ${lotDesc(k, o.lot)} (${dmy(o.lot.date)})`, skip: "already in the book" });
             continue;
@@ -3966,6 +3977,27 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
           }
           Object.assign(S.base.funds[o.code], JSON.parse(JSON.stringify(o.set)));
           lines.push({ t: `Update details for ${S.base.funds[o.code].short}` });
+        } else if (o.op === "sipSchedule" && o.sched && Array.isArray(o.sched.sips)) {
+          const arr = S.base.mfLots = S.base.mfLots || [];
+          (o.lots || []).forEach((lot) => {
+            const nm = (S.base.funds[lot.code] || {}).short || "fund " + lot.code, t = "Add SIP lot " + nm + " " + rs(lot.cost, 0) + " (" + dmy(lot.date) + ")";
+            if (!S.base.funds[lot.code]) {
+              lines.push({ t, skip: "fund not in this book" });
+              return;
+            }
+            const dup = arr.some((l) => String(l.code) === String(lot.code) && l.date === lot.date && (Math.abs(+l.units - +lot.units) < 11e-4 || Math.abs(+l.cost - +lot.cost) <= 1)) || (S.txns || []).some((x) => x && x.kind === "mf" && x.side === "buy" && String(x.code) === String(lot.code) && [lot.date, lot.sipDate].includes(x.date) && Math.abs(+x.amount - +lot.cost) <= 1);
+            if (dup) {
+              lines.push({ t, skip: "already in the book" });
+              return;
+            }
+            arr.push(JSON.parse(JSON.stringify(lot)));
+            lines.push({ t });
+          });
+          C.sched = JSON.parse(JSON.stringify(o.sched));
+          C.sched.id = u.id;
+          C.sched.made = C.sched.made || u.made;
+          const had = S.meta && S.meta.sipSched;
+          lines.push({ t: (had ? "Replace" : "Save") + " the SIP schedule on this phone: " + o.sched.sips.length + " SIPs. From now on the app adds each SIP instalment by itself once its NAV is out." });
         } else lines.push({ t: `Unknown change (${esc(o.op || "?")})`, skip: "not supported" });
       }
     } finally {
@@ -4013,7 +4045,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       updPaint();
       return;
     }
-    if (appliedIds().includes(u.id)) {
+    const schedAgain = u.ops.some((o) => o && o.op === "sipSchedule") && !(S.meta && S.meta.sipSched && S.meta.sipSched.id === u.id);
+    if (appliedIds().includes(u.id) && !schedAgain) {
       UPD.pending = { kind: "msg", title: "Already applied", text: "This update was already applied on this phone. Nothing was changed." };
       updPaint();
       return;
@@ -4029,7 +4062,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   async function applyUpdate() {
     const p = UPD.pending;
     if (!p || p.kind !== "confirm") return;
-    if (appliedIds().includes(p.u.id)) {
+    if (appliedIds().includes(p.u.id) && !(p.u.ops.some((o) => o && o.op === "sipSchedule") && !(S.meta && S.meta.sipSched && S.meta.sipSched.id === p.u.id))) {
       UPD.pending = { kind: "msg", title: "Already applied", text: "Nothing was changed." };
       updPaint();
       return;
@@ -4038,18 +4071,236 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     S.base = pl.state.base;
     S.txns = pl.state.txns;
     S.meta = S.meta || {};
-    S.meta.appliedUpdates = appliedIds().concat([p.u.id]);
+    if (!appliedIds().includes(p.u.id)) S.meta.appliedUpdates = appliedIds().concat([p.u.id]);
+    if (pl.state.sched) {
+      const old = S.meta.sipSched || {};
+      const ns = pl.state.sched;
+      ns.booked = (old.booked || []).concat(ns.booked || []);
+      ns.done = [...new Set((old.done || []).concat(ns.done || []))];
+      S.meta.sipSched = ns;
+    }
     recompute();
     await save();
     UPD.pending = { kind: "msg", title: "Update applied", text: pl.lines.filter((l) => !l.skip).length + " change(s) saved on this phone." };
     render();
     updPaint();
+    if (pl.state.sched) setTimeout(() => {
+      sipRun(true);
+    }, 50);
+  }
+  const SIPK = (sid, d) => sid + "@" + d;
+  const isoAdd = (iso, n) => {
+    const t = /* @__PURE__ */ new Date(iso + "T00:00:00Z");
+    t.setUTCDate(t.getUTCDate() + n);
+    return t.toISOString().slice(0, 10);
+  };
+  const isoDow = (iso) => (/* @__PURE__ */ new Date(iso + "T00:00:00Z")).getUTCDay();
+  const rndEven = (x) => {
+    const f = Math.floor(x), d = x - f;
+    if (Math.abs(d - 0.5) < 1e-9) return f % 2 === 0 ? f : f + 1;
+    return Math.round(x);
+  };
+  function sipAmount(s, d) {
+    let amt = +s.amount;
+    const st = s.step;
+    if (st && st.first && d >= st.first) {
+      const months = (+d.slice(0, 4) - +st.first.slice(0, 4)) * 12 + (+d.slice(5, 7) - +st.first.slice(5, 7));
+      const n = Math.floor(months / (st.every || 6)) + 1;
+      if (st.pct != null) {
+        for (let i = 0; i < n; i++) {
+          amt = rndEven(amt * (1 + st.pct / 100));
+          if (st.cap && amt >= st.cap) {
+            amt = st.cap;
+            break;
+          }
+        }
+      } else {
+        amt += (+st.by || 0) * n;
+        if (st.cap) amt = Math.min(amt, st.cap);
+      }
+    }
+    return amt;
+  }
+  function sipInstalments(sc, today) {
+    const hol = new Set(sc.hol || []), work = (d) => {
+      const w = isoDow(d);
+      return w !== 0 && w !== 6 && !hol.has(d);
+    };
+    const nextW = (d) => {
+      let x = isoAdd(d, 1);
+      while (!work(x)) x = isoAdd(x, 1);
+      return x;
+    };
+    const out = [];
+    (sc.sips || []).forEach((s) => {
+      if (!s || !s.id || !s.code || !(+s.amount > 0) || !isIso(s.start)) return;
+      if ((sc.dip || []).map(String).includes(String(s.code))) return;
+      const end = isIso(s.end) && s.end < today ? s.end : today, dates = [];
+      if (s.weekday != null) {
+        const ev = s.everyWeeks || 1;
+        for (let d = s.start; d <= end; d = isoAdd(d, 1)) if (isoDow(d) === +s.weekday && Math.floor(E.daysBetween(s.start, d) / 7) % ev === 0) dates.push(d);
+      } else if (Array.isArray(s.days) && s.days.length) {
+        let y = +s.start.slice(0, 4), m = +s.start.slice(5, 7);
+        const ty = +today.slice(0, 4), tm = +today.slice(5, 7);
+        while (y < ty || y === ty && m <= tm) {
+          s.days.forEach((day) => {
+            const d = y + "-" + String(m).padStart(2, "0") + "-" + String(Math.min(+day, 28)).padStart(2, "0");
+            if (d >= s.start && d <= end) dates.push(d);
+          });
+          if (m === 12) {
+            y++;
+            m = 1;
+          } else m++;
+        }
+      }
+      dates.forEach((d) => {
+        const debit = work(d) ? d : nextW(d);
+        let allot = debit;
+        for (let i = 0; i < (+s.lag || 0); i++) allot = nextW(allot);
+        out.push({ key: SIPK(s.id, d), sid: s.id, code: String(s.code), sipDate: d, debit, allot, amount: sipAmount(s, d), lag: +s.lag || 0 });
+      });
+    });
+    return out.sort((a, b) => a.allot < b.allot ? -1 : a.allot > b.allot ? 1 : 0);
+  }
+  const SIPF = {};
+  let sipBusy = false;
+  async function sipSync(opt) {
+    opt = opt || {};
+    const sc = S && S.meta && S.meta.sipSched;
+    if (!sc || !Array.isArray(sc.sips) || sipBusy) return 0;
+    sipBusy = true;
+    try {
+      const today = todayIST();
+      sc.booked = sc.booked || [];
+      sc.done = sc.done || [];
+      const arr = S.base.mfLots = S.base.mfLots || [];
+      const sameU = (a, b) => Math.abs(+a - +b) < 11e-4;
+      sc.booked.forEach((b) => {
+        if (b.lot && !arr.some((l) => String(l.code) === String(b.lot.code) && l.date === b.lot.date && sameU(l.units, b.lot.units))) arr.push(JSON.parse(JSON.stringify(b.lot)));
+      });
+      const done = new Set(sc.done.concat(sc.booked.map((b) => b.k)));
+      const used = /* @__PURE__ */ new Set();
+      sc.booked.forEach((b) => {
+        if (b.lot) {
+          const i = arr.findIndex((l, j) => !used.has("l" + j) && String(l.code) === String(b.lot.code) && l.date === b.lot.date && sameU(l.units, b.lot.units));
+          if (i >= 0) used.add("l" + i);
+        }
+      });
+      const due = sipInstalments(sc, today).filter((x) => x.sipDate >= (sc.from || "") && !done.has(x.key));
+      const pend = [];
+      let added = 0;
+      for (const x of due) {
+        const f = S.base.funds[x.code];
+        if (!f) {
+          pend.push({ k: x.key, code: x.code, amount: x.amount, allot: x.allot, why: "fund not in this book" });
+          continue;
+        }
+        const dts = [x.sipDate, x.debit, x.allot];
+        const li = arr.findIndex((l, j) => !used.has("l" + j) && String(l.code) === x.code && dts.includes(l.date) && Math.abs(+l.cost - x.amount) <= 1);
+        if (li >= 0) {
+          used.add("l" + li);
+          sc.done.push(x.key);
+          done.add(x.key);
+          continue;
+        }
+        const tx = (S.txns || []).find((t) => t && !used.has("t" + t.id) && t.kind === "mf" && t.side === "buy" && String(t.code) === x.code && dts.includes(t.date) && Math.abs(+t.amount - x.amount) <= 1);
+        if (tx) {
+          used.add("t" + tx.id);
+          sc.done.push(x.key);
+          done.add(x.key);
+          continue;
+        }
+        const H = {};
+        Object.entries(f.navHist || {}).forEach(([d, v]) => {
+          if (+v > 0) H[d] = +v;
+        });
+        const nd = E.dmyToIso(f.navDate);
+        if (nd && +f.nav > 0 && !H[nd]) H[nd] = +f.nav;
+        let navD = H[x.allot] ? x.allot : null;
+        const known = Object.keys(H).sort(), lastKnown = known[known.length - 1] || "";
+        if (!navD && opt.fetch && navigator.onLine !== false && (x.allot < today || lastKnown >= x.allot)) {
+          if (!SIPF[x.code]) {
+            let l2 = [];
+            try {
+              l2 = E.parseMfapi(await getJ(LIVE.mf + x.code + "?startDate=" + isoAdd(x.allot, -10) + "&endDate=" + today, 12e3));
+            } catch (_) {
+            }
+            if (!l2.length) {
+              try {
+                l2 = E.parseMfapi(await getJ(LIVE.mf + x.code, 2e4));
+              } catch (_) {
+              }
+            }
+            SIPF[x.code] = l2;
+          }
+          const l = SIPF[x.code] || [];
+          l.forEach(([v, d]) => {
+            if (+v > 0) {
+              H[d] = +v;
+              f.navHist = f.navHist || {};
+              f.navHist[d] = +v;
+            }
+          });
+          if (H[x.allot]) navD = x.allot;
+          else {
+            const later = l.find((p) => p[1] > x.allot);
+            if (later && l.some((p) => p[1] < x.allot)) navD = later[1];
+          }
+        }
+        if (!navD) {
+          pend.push({ k: x.key, code: x.code, amount: x.amount, allot: x.allot, why: "NAV for " + x.allot + " not out yet" });
+          continue;
+        }
+        const nav = H[navD], units = mfUnits(x.amount, nav);
+        const lot = { code: +x.code, date: navD, units, cost: x.amount, sip: x.sid, sipDate: x.sipDate, nav, auto: 1 };
+        arr.push(lot);
+        used.add("l" + (arr.length - 1));
+        sc.booked.push({ k: x.key, lot: JSON.parse(JSON.stringify(lot)), at: (/* @__PURE__ */ new Date()).toISOString() });
+        done.add(x.key);
+        added++;
+      }
+      sc.pending = pend;
+      sc.checked = (/* @__PURE__ */ new Date()).toISOString();
+      if (added) sc.lastAdded = { n: added, at: sc.checked };
+      return added;
+    } finally {
+      sipBusy = false;
+    }
+  }
+  async function sipRun(fetch2) {
+    let n = 0;
+    try {
+      n = await sipSync({ fetch: fetch2 });
+    } catch (_) {
+      return 0;
+    }
+    if (n) {
+      recompute();
+      try {
+        await save();
+      } catch (_) {
+      }
+      toast("Auto SIP: " + n + " instalment" + (n > 1 ? "s" : "") + " added");
+    } else {
+      try {
+        await save();
+      } catch (_) {
+      }
+    }
+    return n;
+  }
+  function sipPanelHtml() {
+    const sc = S && S.meta && S.meta.sipSched;
+    if (!sc) return "";
+    const nm = (c) => (S.base.funds[c] || {}).short || "fund " + c;
+    const last = (sc.booked || []).slice(-5).reverse();
+    return '<h2>Auto SIP</h2><div class="kv"><div>Schedules</div><div>' + (sc.sips || []).length + " (from link of " + esc(fmtDay(String(sc.made || "").slice(0, 10)) || "\u2014") + ")</div><div>Last check</div><div>" + (sc.checked ? esc(fmtIST(sc.checked)) + " IST" : "\u2014") + "</div><div>Added by the app</div><div>" + (sc.booked || []).length + "</div></div>" + (last.length ? '<div class="sub">Recent: ' + last.map((b) => esc(nm(b.lot.code)) + " " + rs(b.lot.cost, 0) + " on " + esc(fdY(b.lot.date))).join(" \xB7 ") + "</div>" : "") + ((sc.pending || []).length ? '<div class="sub">Waiting for NAV: ' + sc.pending.map((p) => esc(nm(p.code)) + " " + rs(p.amount, 0) + " (" + esc(fdY(p.allot)) + ")").join(" \xB7 ") + "</div>" : '<div class="sub">Nothing waiting.</div>');
   }
   window.PFAPP = { get S() {
     return S;
   }, get M() {
     return M;
-  }, dash, refresh, dueGroups, autoTick, stampHtml, render, U, setNow: (d) => {
+  }, sipSync, sipInstalments, sipRun, dash, refresh, dueGroups, autoTick, stampHtml, render, U, setNow: (d) => {
     try {
       M = E.compute(S, d);
     } catch (e) {
@@ -4175,6 +4426,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     }
     try {
       setTimeout(() => autoTick(true), 300);
+      setTimeout(() => {
+        if (!U.busy) sipRun(true);
+        else setTimeout(() => sipRun(true), 2e4);
+      }, 1700);
       setInterval(() => autoTick(false), 6e4);
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") autoTick(false);
