@@ -163,6 +163,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 
 
 .ed{background:none;border:1px solid var(--bd);color:var(--tx);border-radius:6px;padding:0 6px;margin-left:4px;font-size:13px;line-height:20px}
+
+/* Holdings: existing market / Stocks-Funds filter block pinned under the sticky header (17 Dec 2026) */
+.holdstick{position:sticky;top:48px;z-index:4;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -1453,7 +1456,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     }
   }
   function vHold0() {
-    let h = filterTree();
+    let h = `<div class="holdstick" id="holdstick">${filterTree()}</div>`;
     if (!U.mkt) return h + '<div class="empty">Pick a market above to see its holdings.</div>';
     const capApplies = U.mkt === "all" || U.mkt === "in" && U.cat === "in" && ACC().some((x) => U.on[x]);
     if (capApplies) h += capTree();
@@ -3310,6 +3313,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       }
     }
   }
+  let holdTopNext = false;
+  function placeHoldStick() {
+    const hs = document.getElementById("holdstick"), top = document.querySelector("#app .top");
+    if (hs && top) hs.style.top = Math.round(top.getBoundingClientRect().height) + "px";
+  }
+  window.addEventListener("resize", placeHoldStick);
   function render() {
     try {
       renderMain();
@@ -3333,7 +3342,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     app.innerHTML = `<div class="top"><div class="top-l"><h1>${title}</h1>${path ? `<div class="fpath" id="fpath">${esc(path)}</div>` : ""}</div><span class="sub">${esc(E.todayISO() === M.today ? fd(M.today) : "")}</span>${rb}</div>${U.tab === "dash" || U.tab === "hold" || U.tab === "data" ? stampHtml() : ""}${banner()}${view}`;
     $("nav").innerHTML = navB("dash", "Home") + navB("hold", "Holdings") + navB("trade", "Trade") + navB("rpl", "Realised") + navB("data", "Data");
     U.msg = null;
-    window.scrollTo(0, sy);
+    window.scrollTo(0, holdTopNext ? 0 : sy);
+    holdTopNext = false;
+    placeHoldStick();
     const tf = document.querySelector("form[data-form=trade]");
     if (tf) {
       markBrokerage(tf);
@@ -3354,12 +3365,14 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       window.scrollTo(0, 0);
     } else if (a === "panel") U.panel = U.panel === k ? "" : k;
     else if (a === "mkt") {
+      if (U.tab === "hold") holdTopNext = true;
       U.mkt = U.mkt === k ? "all" : k;
       if (U.mkt !== "in") U.cat = "";
       U.panel = "";
       U.clbl = "";
       U.oth = "";
     } else if (a === "cat") {
+      if (U.tab === "hold") holdTopNext = true;
       U.cat = U.cat === k ? "" : k;
       U.panel = "";
       U.clbl = "";
