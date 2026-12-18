@@ -980,6 +980,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     else if (U.mkt === "ret") p += " \u203A PF/NPS";
     return p;
   }
+  const SEC_COL = { "Defence": "#4F6BED", "Private Banks": "#00A6D6", "PSU Banks": "#12827A", "Financial Services": "#2FBF9F", "Capital Markets": "#7B4FD6", "IT Services": "#E0479E", "Telecom & Digital": "#B83BC8", "Electronics Manufacturing": "#9D7BEA", "Power": "#F2A900", "Renewable Energy": "#7CB518", "Oil & Gas": "#A0522D", "Metals & Mining": "#6B7A8F", "Paints": "#F25C78", "Chemicals": "#D4B000", "Building Materials": "#C08552", "Cables & Wires": "#FF8A3D", "Electrical Equipment": "#E8603C", "Infrastructure & Construction": "#2E7DAF", "Engineering & Components": "#8E3B5E", "Automobiles": "#C1272D", "Real Estate": "#5C9E5C", "Textiles": "#D96CB4", "FMCG": "#B5A642", "Consumer Services": "#FF6F61", "Logistics": "#3D5A80", "Commodities": "#C9A227", "Gold ETF": "#C9A227", "International": "#0EA5E9", "Healthcare": "#E11D48", "Auto Components": "#DC6B19", "Consumer Durables": "#A855F7", "Cement": "#78716C", "Insurance": "#0891B2", "Fertilisers & Agrochemicals": "#65A30D", "Media & Entertainment": "#DB2777", "Paper & Packaging": "#A16207", "Trading & Distribution": "#64748B" };
   const PCOLS = ["#2F6FED", "#7B4FD6", "#E0479E", "#F2A900", "#0E7C66", "#16A6A0", "#F28C28", "#5B4B8A", "#C44536", "#3D8B5F", "#4A90D9", "#B85C38", "#6C5CE7", "#00A3A1", "#E17055", "#0984A3", "#A29BFE", "#FD79A8", "#8A94A6"];
   function allSlices(items) {
     return (items || []).filter((x) => x && x.val > 0).sort((x, y) => y.val - x.val);
@@ -1239,6 +1240,33 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         const g = grp[k];
         h += panel("m:" + k, tbl(["Holding", "Value", "% of " + (caps.includes(k) ? "L+M+S" : "stocks"), "P&L"], [...g.rows].sort((a, b) => b.val - a.val).map((r) => [esc(r.name), sh(r.val), (100 * r.val / (caps.includes(k) ? base : D.sv.reduce((s, x) => s + x.val, 0) || 1)).toFixed(1) + "%", plc(r.pnl, r.pp)])));
       });
+      {
+        const sg = {};
+        D.sv.forEach((r) => {
+          const k = r.sector && String(r.sector).trim() || (r.gold ? "Gold ETF" : "Unclassified");
+          sg[k] = sg[k] || { val: 0, n: 0, rows: [] };
+          sg[k].val += +r.val || 0;
+          sg[k].n++;
+          sg[k].rows.push(r);
+        });
+        const sks = Object.keys(sg).filter((k) => sg[k].val > 0).sort((a, b) => sg[b].val - sg[a].val || a.localeCompare(b));
+        const stot = sks.reduce((s, k) => s + sg[k].val, 0);
+        if (sks.length && stot > 0) {
+          const slices = sks.map((k) => ({ k: encodeURIComponent(k), label: `${k} \xB7 ${sg[k].n}`, val: sg[k].val, col: SEC_COL[k] || "#8A94A6" }));
+          h += `<h2>Sector mix \xB7 ${esc(D.accs.length === ACC().length ? "All accounts" : D.accs.join(" + "))}</h2>` + pieSlices("home-sector", slices);
+          let selSec = "";
+          try {
+            selSec = String(U.clbl || "").startsWith("home-sector:") ? decodeURIComponent(String(U.clbl).slice("home-sector:".length)) : "";
+          } catch (_) {
+            selSec = "";
+          }
+          const si = selSec ? sks.indexOf(selSec) : -1;
+          if (si >= 0 && sks[si]) {
+            const k = sks[si], g = sg[k];
+            h += `<div class="panel" data-sector-panel="${esc(k)}"><div class="sub" style="margin-bottom:4px">${esc(k)} \xB7 ${g.n} holding${g.n > 1 ? "s" : ""} \xB7 ${sh(g.val)} \xB7 ${(100 * g.val / stot).toFixed(1)}% of stocks</div>` + tbl(["Holding", "Value", "% of sector", "P&L"], [...g.rows].sort((a, b) => b.val - a.val).map((r) => [esc(r.name), sh(r.val), (100 * (+r.val || 0) / g.val).toFixed(1) + "%", plc(r.pnl, r.pp)])) + `</div>`;
+          }
+        }
+      }
       h += `<h2>Accounts</h2><div class="grid">${D.accs.map((a) => {
         const v = E.stockView(M, [a]);
         const inv = v.reduce((s, r) => s + r.inv, 0), val = v.reduce((s, r) => s + r.val, 0);
@@ -1378,6 +1406,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     return `<div class="m dayrow"><span>${left || ""}</span>${v}</div>`;
   }
   const invTxt = (v, f) => v != null && isFinite(v) ? `<span class="invl">Invested ${f(v)}</span>` : "";
+  const isGoldEtf = (r) => !!(r && (r.gold || r.cap === "Gold ETF" || r.capLbl === "Gold ETF"));
   const mcapTxt = (r) => r.mcapLive ? "MCap \u20B9" + num(r.mcapLive, 0) + " cr" : "MCap \u2013";
   function capTree() {
     const accs = U.mkt === "all" ? ACC() : ACC().filter((a) => U.on[a]), n = { Large: 0, Mid: 0, Small: 0, Other: 0 };
@@ -1391,13 +1420,13 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     let h = "";
     rows.forEach((r) => {
       const id = "hi:" + r.name, dp = r.dayBase ? r.day / r.dayBase * 100 : 0;
-      h += `<div class="row" data-a="panel" data-k="${esc(id)}"><div class="a"><span class="n">${esc(r.name)}${r.dead ? '<span class="tag">\u20B90</span>' : ""}</span><span class="vr">${sh(r.val)}${invTxt(r.inv, sh)}</span></div><div class="m"><span>${q(r.qty)} \xB7 \u20B9${num(r.price, 2)} vs \u20B9${num(r.avg, 2)}</span><span>${plc(r.pnl, r.pp)}</span></div>${dayLine(r.prev != null && !r.dead ? r.day : null, r.prev != null && !r.dead ? r.dayBase : 0, (v) => rs(v, 0), `${esc(r.capLbl || r.cap)} \xB7 ${mcapTxt(r)} \xB7 ${r.w.toFixed(1)}%`)}</div>`;
+      h += `<div class="row" data-a="panel" data-k="${esc(id)}"><div class="a"><span class="n">${esc(r.name)}${r.dead ? '<span class="tag">\u20B90</span>' : ""}</span><span class="vr">${sh(r.val)}${invTxt(r.inv, sh)}</span></div><div class="m"><span>${q(r.qty)} \xB7 \u20B9${num(r.price, 2)} vs \u20B9${num(r.avg, 2)}</span><span>${plc(r.pnl, r.pp)}</span></div>${dayLine(r.prev != null && !r.dead ? r.day : null, r.prev != null && !r.dead ? r.dayBase : 0, (v) => rs(v, 0), `${esc(r.capLbl || r.cap)}${isGoldEtf(r) ? "" : " \xB7 " + mcapTxt(r)} \xB7 ${r.w.toFixed(1)}%`)}</div>`;
       if (U.panel === id) {
         const accs = Object.entries(r.lots.reduce((o, l) => {
           o[l.acc] = (o[l.acc] || 0) + l.qty;
           return o;
         }, {}));
-        h += panel(id, `<div class="kv"><div>Symbol</div><div>${esc(r.sym || "\u2014")}</div><div>Sector</div><div>${esc(r.sector)}</div><div>AMFI category</div><div>${esc(r.capLbl || r.cap)}${r.amfi && r.amfi !== "Other" ? ' <span class="sub">(' + esc(E.AMFI.period.replace(/ \(.*$/, "")) + " list)</span>" : ""}</div><div>Market cap</div><div>${r.mcapLive ? "\u20B9" + num(r.mcapLive, 0) + " cr" : "\u2014"}${r.mcapLive ? r.mcapOld ? ' <span class="sub">(saved, refreshes with prices)</span>' : ' <span class="sub">(live, display only)</span>' : ""}</div><div>Accounts</div><div>${accs.map(([a, x]) => esc(a) + " " + q(x)).join(" \xB7 ")}</div><div>Price</div><div>\u20B9${num(r.price, 2)}${r.prev ? " \xB7 prev \u20B9" + num(r.prev, 2) : ""}</div>${chgKv(r)}</div>` + inLotTbl([...r.lots].sort((a, b) => (a.date || "") < (b.date || "") ? -1 : 1)) + soldTbl(r.name) + priceForm("in", r.name, r.price) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="in|buy|${esc(r.name)}">Buy</button><button class="btn s sm" data-a="pre" data-k="in|sell|${esc(r.name)}">Sell</button></div>`);
+        h += panel(id, `<div class="kv"><div>Symbol</div><div>${esc(r.sym || "\u2014")}</div><div>Sector</div><div>${esc(r.sector)}</div><div>AMFI category</div><div>${esc(r.capLbl || r.cap)}${r.amfi && r.amfi !== "Other" ? ' <span class="sub">(' + esc(E.AMFI.period.replace(/ \(.*$/, "")) + " list)</span>" : ""}</div><div>Market cap</div><div>${isGoldEtf(r) ? "\u2014" : r.mcapLive ? "\u20B9" + num(r.mcapLive, 0) + " cr" : "\u2014"}${!isGoldEtf(r) && r.mcapLive ? r.mcapOld ? ' <span class="sub">(saved, refreshes with prices)</span>' : ' <span class="sub">(live, display only)</span>' : ""}</div><div>Accounts</div><div>${accs.map(([a, x]) => esc(a) + " " + q(x)).join(" \xB7 ")}</div><div>Price</div><div>\u20B9${num(r.price, 2)}${r.prev ? " \xB7 prev \u20B9" + num(r.prev, 2) : ""}</div>${chgKv(r)}</div>` + inLotTbl([...r.lots].sort((a, b) => (a.date || "") < (b.date || "") ? -1 : 1)) + soldTbl(r.name) + priceForm("in", r.name, r.price) + `<div class="btns"><button class="btn s sm" data-a="pre" data-k="in|buy|${esc(r.name)}">Buy</button><button class="btn s sm" data-a="pre" data-k="in|sell|${esc(r.name)}">Sell</button></div>`);
       }
     });
     return h;
@@ -1458,7 +1487,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   function vHold0() {
     let h = `<div class="holdstick" id="holdstick">${filterTree()}</div>`;
     if (!U.mkt) return h + '<div class="empty">Pick a market above to see its holdings.</div>';
-    const capApplies = U.mkt === "all" || U.mkt === "in" && U.cat === "in" && ACC().some((x) => U.on[x]);
+    const capApplies = U.mkt === "all" || U.mkt === "in" && (U.cat === "in" || !U.cat) && ACC().some((x) => U.on[x]);
     if (capApplies) h += capTree();
     hView = "mkt";
     if (U.mkt === "all") {
@@ -1496,7 +1525,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       const pp = [...D.sv.map((r) => ({ k: r.name, label: r.name, pp: r.pp, val: r.val })), ...mfRows().map((f) => ({ k: "mf-" + f.code, label: f.short, pp: f.pp, val: f.val }))];
       h += holdTiles(tI, tV, D.T.day, D.head);
       h += holdCharts("in", alloc, iv, pp);
-      h += '<div class="empty">Pick Stocks or Funds to see the list.</div>';
+      h += holdSortSel();
+      const inRows = holdSrt(D.sv);
+      if (D.accs.length) h += `<h2>Indian stocks</h2>` + holdTiles(inRows.reduce((s, r) => s + r.inv, 0), inRows.reduce((s, r) => s + r.val, 0), inRows.reduce((s, r) => s + r.day, 0), inRows.length + " holdings") + (inRows.length ? listIn(inRows) : '<div class="empty">No stocks match the market-cap filter.</div>');
+      else h += `<h2>Indian stocks</h2><div class="empty">Pick at least one account to see stocks.</div>`;
+      const mf = mfRows(), mI = mf.reduce((s, r) => s + r.cost, 0), mV = mf.reduce((s, r) => s + r.val, 0), mD = mf.reduce((s, r) => s + r.day, 0);
+      h += `<h2>Mutual funds</h2>` + holdTiles(mI, mV, mD, mf.length + " funds") + listMf(mf);
       return h;
     }
     if (tab === "in") {
