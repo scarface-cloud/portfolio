@@ -166,6 +166,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 
 /* Holdings: existing market / Stocks-Funds filter block pinned under the sticky header (17 Dec 2026) */
 .holdstick{position:sticky;top:48px;z-index:4;background:var(--bg)}
+/* Holdings sector filter + Sector wise view, and sector total rows (20 Dec 2026) */
+.secf .chip.wise{border-style:dashed}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 2px 2px;font-weight:650;font-size:13.5px}
+.sechead i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.row.sectot{cursor:default;border-style:dashed;background:var(--card2)}
+.row.sectot .n{font-weight:650}
 </style>
 </head>
 <body>
@@ -830,6 +836,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   U.caps = { Large: 1, Mid: 1, Small: 1, Other: 1 };
   let capOnly = false;
   const capAllOn = () => CAPS.every((k) => U.caps[k]);
+  const capNone = () => !CAPS.some((k) => U.caps[k]);
+  const capSetAll = () => CAPS.forEach((x) => {
+    U.caps[x] = 1;
+  });
   function capLoad() {
     try {
       const v = JSON.parse(window.localStorage && localStorage.getItem(CAP_LS) || "null");
@@ -838,7 +848,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       });
     } catch (_) {
     }
+    if (capNone()) {
+      capSetAll();
+      capSave();
+    }
   }
+  const inStocksView = () => U.tab === "hold" && U.mkt === "in" && U.cat === "in";
   function capSave() {
     try {
       if (window.localStorage) localStorage.setItem(CAP_LS, JSON.stringify(U.caps));
@@ -850,12 +865,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       U.caps[x] = x === k ? 1 : 0;
     });
     else U.caps[k] = U.caps[k] ? 0 : 1;
+    if (capNone()) capSetAll();
   };
   const capAll = () => {
-    const all = capAllOn();
-    CAPS.forEach((x) => {
-      U.caps[x] = all ? 0 : 1;
-    });
+    capSetAll();
   };
   const capFilt = (rows) => {
     if (capAllOn()) return rows;
@@ -866,7 +879,48 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     });
     return r;
   };
-  const SVx = (accs) => capOnly ? capFilt(E.stockView(M, accs)) : E.stockView(M, accs);
+  const SVc = (accs) => capOnly ? capFilt(E.stockView(M, accs)) : E.stockView(M, accs);
+  const SVx = (accs) => secOn() ? secFilt(SVc(accs)) : SVc(accs);
+  const SEC_LS = "portfolio-keeper-holdsec";
+  U.sec = {};
+  U.secWise = false;
+  const secOf = (r) => r.sector && String(r.sector).trim() || (r.gold ? "Gold ETF" : "Unclassified");
+  const secSel = () => Object.keys(U.sec).filter((k) => U.sec[k]);
+  const secOn = () => secSel().length > 0;
+  function secLoad() {
+    try {
+      const v = JSON.parse(window.localStorage && localStorage.getItem(SEC_LS) || "null");
+      if (v && typeof v === "object") {
+        U.secWise = !!v.wise;
+        if (Array.isArray(v.sel)) v.sel.forEach((k) => {
+          if (typeof k === "string") U.sec[k] = 1;
+        });
+      }
+    } catch (_) {
+    }
+  }
+  function secSave() {
+    try {
+      if (window.localStorage) localStorage.setItem(SEC_LS, JSON.stringify({ wise: !!U.secWise, sel: secSel() }));
+    } catch (_) {
+    }
+  }
+  const secTap = (k) => {
+    U.sec[k] = U.sec[k] ? 0 : 1;
+  };
+  const secAll = () => {
+    U.sec = {};
+  };
+  function secFilt(rows) {
+    const sel = secSel();
+    if (!sel.length) return rows;
+    const r = rows.filter((x) => sel.includes(secOf(x)));
+    const tv = r.reduce((s, x) => s + x.val, 0);
+    r.forEach((x) => {
+      x.w = tv ? x.val / tv * 100 : 0;
+    });
+    return r;
+  }
   const syncOn = () => {
     try {
       if (S && S.base && S.base.accts && !S.base.accts.some((a) => a in U.on)) S.base.accts.forEach((a) => {
@@ -1414,7 +1468,40 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       n[r.amfi || "Other"]++;
     });
     const lbl = { Large: "Large", Mid: "Mid", Small: "Small", Other: "Other / ETF" };
-    return `<div class="tree capf"><div class="tl">Market cap (AMFI ${esc(E.AMFI.period.replace(/ \(.*$/, ""))})</div><div class="chips"><span class="chip${capAllOn() ? " on" : ""}" data-a="capall" role="button">All caps</span>${CAPS.map((k) => `<span class="chip${U.caps[k] ? " on" : ""}" data-a="cap" data-k="${k}" role="button" aria-pressed="${!!U.caps[k]}">${lbl[k]} \xB7 ${n[k]}</span>`).join("")}</div><div class="sub">AMFI list: Large = top 100, Mid = 101\u2013250, Small = 251 and below. Other / ETF = gold ETF, delisted, or not on the list.${CAPS.some((k) => U.caps[k]) ? "" : " Pick at least one cap."}</div></div>`;
+    return `<div class="tree capf"><div class="tl">Market cap (AMFI ${esc(E.AMFI.period.replace(/ \(.*$/, ""))})</div><div class="chips"><span class="chip${capAllOn() ? " on" : ""}" data-a="capall" role="button">All caps</span>${CAPS.map((k) => `<span class="chip${U.caps[k] ? " on" : ""}" data-a="cap" data-k="${k}" role="button" aria-pressed="${!!U.caps[k]}">${lbl[k]} \xB7 ${n[k]}</span>`).join("")}</div><div class="sub">AMFI list: Large = top 100, Mid = 101\u2013250, Small = 251 and below. Other / ETF = gold ETF, delisted, or not on the list.</div></div>`;
+  }
+  function secTree() {
+    const accs = ACC().filter((a) => U.on[a]), g = {};
+    SVc(accs).forEach((r) => {
+      const k = secOf(r);
+      g[k] = (g[k] || 0) + 1;
+    });
+    const ks = Object.keys(g).sort((a, b) => a.localeCompare(b));
+    const sel = secSel().filter((k) => g[k]);
+    return `<div class="tree secf"><div class="tl">Sector</div><div class="chips"><span class="chip${sel.length ? "" : " on"}" data-a="secall" role="button">All sectors</span>${ks.map((k) => `<span class="chip${U.sec[k] ? " on" : ""}" data-a="sec" data-k="${esc(k)}" role="button" aria-pressed="${!!U.sec[k]}">${esc(k)} \xB7 ${g[k]}</span>`).join("")}<span class="chip wise${U.secWise ? " on" : ""}" data-a="secwise" role="button" aria-pressed="${!!U.secWise}">Sector wise${U.secWise ? " \u2713" : ""}</span></div><div class="sub">Tap sectors to show only those stocks. Sector wise groups every stock under its sector, with a total for each sector.</div></div>`;
+  }
+  function secTotRow(label, rows) {
+    const inv = rows.reduce((s, r) => s + (r.inv || 0), 0), val = rows.reduce((s, r) => s + (r.val || 0), 0), pnl = val - inv;
+    return `<div class="row sectot" data-sec-total="${esc(label)}"><div class="a"><span class="n">Total \xB7 ${esc(label)} <span class="sub">(${rows.length})</span></span><span class="vr">${rs(val, 0)}<span class="invl">Invested ${rs(inv, 0)}</span></span></div><div class="m"><span>Invested ${rs(inv, 0)} \xB7 Current ${rs(val, 0)}</span><span>P&amp;L ${plc(pnl, inv ? pnl / inv * 100 : 0)}</span></div></div>`;
+  }
+  function secHead(k, rows) {
+    const val = rows.reduce((s, r) => s + (r.val || 0), 0);
+    return `<div class="sechead" data-sec-head="${esc(k)}"><span><i style="background:${SEC_COL[k] || "#8A94A6"}"></i>${esc(k)}</span><span class="sub">${rows.length} holding${rows.length > 1 ? "s" : ""} \xB7 ${sh(val)}</span></div>`;
+  }
+  function listInSec(rows) {
+    if (!U.secWise && !secOn()) return listIn(rows);
+    if (!rows.length) return '<div class="empty">No stocks match the selected filters.</div>';
+    if (!U.secWise) {
+      const sel = secSel();
+      return listIn(rows) + secTotRow(sel.length === 1 ? sel[0] : "Selected sectors", rows);
+    }
+    const g = {};
+    rows.forEach((r) => {
+      const k = secOf(r);
+      (g[k] = g[k] || []).push(r);
+    });
+    const ks = Object.keys(g).sort((a, b) => g[b].reduce((s, r) => s + r.val, 0) - g[a].reduce((s, r) => s + r.val, 0) || a.localeCompare(b));
+    return ks.map((k) => secHead(k, g[k]) + listIn(g[k]) + secTotRow(k, g[k])).join("");
   }
   function listIn(rows) {
     let h = "";
@@ -1435,7 +1522,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     let h = "";
     rows.forEach((f) => {
       const id = "hm:" + f.code;
-      h += `<div class="row" data-a="panel" data-k="${id}"><div class="a"><span class="n">${esc(f.short)}</span><span class="vr">${sh(f.val)}${invTxt(f.cost, sh)}</span></div><div class="m"><span>${esc(f.cat)} \xB7 NAV ${num(f.nav, 4)} (${esc(f.navDate)})</span><span>${plc(f.pnl, f.pp)}</span></div>${dayLine(f.prev > 0 && f.prevDate ? f.day : null, f.prev > 0 && f.prevDate ? f.dayBase : 0, (v) => rs(v, 0), `${+f.units.toFixed(3)} units`)}</div>`;
+      h += `<div class="row" data-a="panel" data-k="${id}"><div class="a"><span class="n">${esc(f.short)}</span><span class="vr">${sh(f.val)}${invTxt(f.cost, sh)}</span></div><div class="m"><span>${esc(f.cat)} \xB7 NAV ${num(f.nav, 4)} (${esc(f.navDate)})</span><span>${plc(f.pnl, f.pp)}</span></div>${dayLine(f.prev > 0 && f.prevDate ? f.day : null, f.prev > 0 && f.prevDate ? f.dayBase : 0, (v) => rs(v, 0), `${+f.units.toFixed(3)} units${f.units > 0 ? " \xB7 avg \u20B9" + num(f.cost / f.units, 2) : ""}`)}</div>`;
       if (U.panel === id) {
         const oth = E.isOthMf(f.cat);
         h += panel(id, `<div class="kv"><div>Units</div><div>${+f.units.toFixed(3)}</div><div>Avg NAV</div><div>${num(f.cost / f.units, 4)}</div><div>Invested</div><div>${rs(f.cost, 2)}</div><div>AMFI code</div><div>${f.code}</div>${f.prev ? `<div>Prev NAV</div><div>${num(f.prev, 4)} (${esc(f.prevDate)})</div>` : ""}</div>` + tbl(["Date", "Units", "Cost", "Held", "Term", ""], [...f.lots].sort((a, b) => a.date < b.date ? -1 : 1).map((l) => {
@@ -1477,7 +1564,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     return holdSrt(Object.values(M.usH).map((u) => ({ ...u, name: u.short, pp: u.cost ? u.pnl / u.cost * 100 : 0 })));
   }
   function vHold() {
-    capOnly = true;
+    capOnly = inStocksView();
     try {
       return vHold0();
     } finally {
@@ -1487,8 +1574,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   function vHold0() {
     let h = `<div class="holdstick" id="holdstick">${filterTree()}</div>`;
     if (!U.mkt) return h + '<div class="empty">Pick a market above to see its holdings.</div>';
-    const capApplies = U.mkt === "all" || U.mkt === "in" && (U.cat === "in" || !U.cat) && ACC().some((x) => U.on[x]);
-    if (capApplies) h += capTree();
+    const capApplies = inStocksView() && ACC().some((x) => U.on[x]);
+    if (capApplies) h += capTree() + secTree();
     hView = "mkt";
     if (U.mkt === "all") {
       const D2 = dash({ mkt: "all", accs: ACC() }), T = D2.T;
@@ -1516,7 +1603,6 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     }
     const D = dash();
     if (U.mkt === "in" && U.cat === "in" && !D.accs.length) return h + '<div class="empty">Pick at least one account to see holdings.</div>';
-    if (U.mkt === "in" && U.cat === "in" && !CAPS.some((k) => U.caps[k])) return h + '<div class="empty">Pick at least one market cap to see stocks.</div>';
     const tab = U.mkt === "in" ? U.cat || "" : U.mkt === "us" ? "us" : U.mkt === "debt" ? "fd" : U.mkt === "ret" ? "ret" : "";
     if (tab === "") {
       const tI = D.T.inv, tV = D.T.val;
@@ -1544,7 +1630,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
         const v = SVx([a]);
         return { k: a, label: a, inv: v.reduce((s, r) => s + r.inv, 0), val: v.reduce((s, r) => s + r.val, 0) };
       });
-      h += holdTiles(tI, tV, rows.reduce((s, r) => s + r.day, 0), rows.length + " holdings") + holdCharts("stocks", alloc, iv, rows.map((r) => ({ k: r.name, label: r.name, pp: r.pp, val: r.val }))) + holdSortSel() + listIn(rows);
+      h += holdTiles(tI, tV, rows.reduce((s, r) => s + r.day, 0), rows.length + " holdings") + holdCharts("stocks", alloc, iv, rows.map((r) => ({ k: r.name, label: r.name, pp: r.pp, val: r.val }))) + holdSortSel() + listInSec(rows);
     } else if (tab === "mf") {
       const rows = mfRows();
       const tI = rows.reduce((s, r) => s + r.cost, 0), tV = rows.reduce((s, r) => s + r.val, 0), tD = rows.reduce((s, r) => s + r.day, 0), tB = rows.reduce((s, r) => s + r.dayBase, 0);
@@ -3429,6 +3515,18 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       capAll();
       capSave();
       U.panel = "";
+    } else if (a === "sec") {
+      secTap(k);
+      secSave();
+      U.panel = "";
+    } else if (a === "secall") {
+      secAll();
+      secSave();
+      U.panel = "";
+    } else if (a === "secwise") {
+      U.secWise = !U.secWise;
+      secSave();
+      U.panel = "";
     } else if (a === "hsort") {
       const view = (el.closest(".hsort") || { dataset: {} }).dataset.view || hView, e = hEff(view);
       if (!hFields(view).includes(k)) return;
@@ -4375,6 +4473,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   }
   try {
     capLoad();
+  } catch (_) {
+  }
+  try {
+    secLoad();
   } catch (_) {
   }
   try {
