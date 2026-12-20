@@ -190,6 +190,17 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .sectot .stl{font-size:10.5px;color:var(--tx2);text-transform:uppercase;letter-spacing:.05em}
 .sectot .stv{font-size:12.5px;font-weight:650;white-space:nowrap}
 .secgrp.col .sectot{margin-top:8px}
+
+/* Sector controls inline in the sticky Stocks / Funds row (20 Dec 2026) */
+.chips.secinline{flex-wrap:nowrap;align-items:center;gap:4px;min-width:0}
+.chips.secinline>.chip{flex:none;white-space:nowrap;padding:5px 8px}
+.chips.secinline .secbar{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;margin:0;flex-wrap:nowrap}
+.chips.secinline .secbar select.secsel{flex:1 1 0;min-width:0;width:auto;height:30px;padding:2px 4px 2px 6px;font-size:11px;border-radius:8px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.chips.secinline .secbar .chip{flex:none;white-space:nowrap;padding:4px 5px;font-size:10.5px;line-height:1.3}
+
+/* Unrealised P&L % heading minimize/maximize (20 Dec 2026) */
+h2.upnlh{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;user-select:none}
+h2.upnlh .secmm{font-weight:400}
 </style>
 </head>
 <body>
@@ -903,6 +914,20 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   U.sec = {};
   U.secWise = false;
   U.secCol = {};
+  U.upnlCol = false;
+  const UPNL_LS = "portfolio-keeper-upnlcol";
+  function upnlLoad() {
+    try {
+      U.upnlCol = !!window.localStorage && localStorage.getItem(UPNL_LS) === "1";
+    } catch (_) {
+    }
+  }
+  function upnlSave() {
+    try {
+      if (window.localStorage) localStorage.setItem(UPNL_LS, U.upnlCol ? "1" : "0");
+    } catch (_) {
+    }
+  }
   const secOf = (r) => r.sector && String(r.sector).trim() || (r.gold ? "Gold ETF" : "Unclassified");
   const secSel = () => Object.keys(U.sec).filter((k) => U.sec[k]);
   const secOn = () => secSel().length > 0;
@@ -1032,7 +1057,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const accs = ACC(), anyAcc = accs.some((x) => U.on[x]), allAcc = accs.every((x) => U.on[x]);
     let h = `<div class="chips">${MKTS.map(([k, l]) => `<span class="chip${U.mkt === k ? " on" : ""}" data-a="mkt" data-k="${k}">${l}</span>`).join("")}</div>`;
     if (U.mkt === "in") {
-      h += `<div class="tree"><div class="tl">Indian market</div><div class="chips"><span class="chip${U.cat === "in" ? " on" : ""}" data-a="cat" data-k="in">Stocks</span><span class="chip${U.cat === "mf" ? " on" : ""}" data-a="cat" data-k="mf">Funds</span></div>`;
+      h += `<div class="tree"><div class="tl">Indian market</div><div class="chips${U.tab === "hold" && U.cat === "in" && ACC().some((x) => U.on[x]) ? " secinline" : ""}"><span class="chip${U.cat === "in" ? " on" : ""}" data-a="cat" data-k="in">Stocks</span><span class="chip${U.cat === "mf" ? " on" : ""}" data-a="cat" data-k="mf">Funds</span>${U.tab === "hold" && U.cat === "in" && ACC().some((x) => U.on[x]) ? secBar() : ""}</div>`;
       if (U.cat === "in") h += `<div class="tree"><div class="tl">Accounts</div><div class="chips"><span class="chip${allAcc ? " on" : ""}" data-a="accall">All accounts</span>${accs.map((x) => `<span class="chip${U.on[x] ? " on" : ""}" data-a="acc" data-k="${x}">${esc(x)}</span>`).join("")}</div>${anyAcc ? "" : '<div class="sub">Pick at least one account</div>'}</div>`;
       h += `</div>`;
     } else if (U.mkt === "us") h += `<div class="tree"><div class="tl">US market</div><div class="chips"><span class="chip on">US stocks</span></div></div>`;
@@ -1171,7 +1196,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     }).join("");
     const sel = list.find((r, i) => U.clbl === id + ":" + (r.k != null ? r.k : i));
     const lab = sel ? `<div class="chart-lbl"><b>${esc(sel.label)}</b><span>${pc(sel.pp)}${sel.val != null ? " \xB7 " + sh(sel.val) : ""}</span></div>` : "";
-    return `<h2>Unrealised P&amp;L %</h2><div class="chart" data-chart="${esc(id)}">${lab}<div class="pplist">${body}</div></div>`;
+    const uc = !!U.upnlCol;
+    return `<h2 class="upnlh" data-a="upnltog" role="button" aria-expanded="${!uc}"><span>Unrealised P&amp;L %</span><button type="button" class="secmm upnlmm" data-a="upnltog" aria-expanded="${!uc}" aria-label="${uc ? "Expand" : "Minimize"} Unrealised P&amp;L %" tabindex="-1">${uc ? "+" : "\u2212"}</button></h2>${uc ? "" : `<div class="chart" data-chart="${esc(id)}">${lab}<div class="pplist">${body}</div></div>`}`;
   }
   function ivBars(id, rows) {
     const list = (rows || []).filter((r) => r.inv || 0 || (r.val || 0));
@@ -1505,8 +1531,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     const tot = Object.values(g).reduce((a, b) => a + b, 0);
     const multi = U.secWise && !cur && ks.length > 1;
     const allCol = multi && ks.every((k) => secCol(k));
-    return `<div class="tree secf"><div class="tl">Sector</div><div class="secbar"><select class="secsel${cur ? " on" : ""}" data-a="secsel" aria-label="Sector filter"><option value=""${cur ? "" : " selected"}>All sectors (${tot})</option>${ks.map((k) => `<option value="${esc(k)}"${cur === k ? " selected" : ""}>${esc(k)} (${g[k]})</option>`).join("")}</select><button type="button" class="chip wise${U.secWise ? " on" : ""}" data-a="secwise" aria-pressed="${!!U.secWise}">Sector wise${U.secWise ? " \u2713" : ""}</button>${multi ? `<button type="button" class="chip secalltog" data-a="secalltog" data-k="${allCol ? "expand" : "collapse"}">${allCol ? "Expand all" : "Collapse all"}</button>` : ""}</div></div>`;
+    return `<select class="secsel${cur ? " on" : ""}" data-a="secsel" aria-label="Sector filter"><option value=""${cur ? "" : " selected"}>All (${tot})</option>${ks.map((k) => `<option value="${esc(k)}"${cur === k ? " selected" : ""}>${esc(k)} (${g[k]})</option>`).join("")}</select><button type="button" class="chip wise${U.secWise ? " on" : ""}" data-a="secwise" aria-pressed="${!!U.secWise}">Sector wise${U.secWise ? " \u2713" : ""}</button>${multi ? `<button type="button" class="chip secalltog" data-a="secalltog" data-k="${allCol ? "expand" : "collapse"}" aria-label="${allCol ? "Expand all sectors" : "Collapse all sectors"}">${allCol ? "+ All" : "\u2212 All"}</button>` : ""}`;
   }
+  const secBar = () => `<span class="secbar secf">${secTree()}</span>`;
   function secTotRow(label, rows) {
     const inv = rows.reduce((s, r) => s + (r.inv || 0), 0), val = rows.reduce((s, r) => s + (r.val || 0), 0), pnl = val - inv;
     return `<div class="sectot" data-sec-total="${esc(label)}"><div class="stc"><span class="stl">Invested</span><span class="stv">${rs(inv, 0)}</span></div><div class="stc"><span class="stl">Current</span><span class="stv">${rs(val, 0)}</span></div><div class="stc stp"><span class="stl">P&amp;L</span><span class="stv">${plc(pnl, inv ? pnl / inv * 100 : 0)}</span></div></div>`;
@@ -1598,7 +1625,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     let h = `<div class="holdstick" id="holdstick">${filterTree()}</div>`;
     if (!U.mkt) return h + '<div class="empty">Pick a market above to see its holdings.</div>';
     const capApplies = inStocksView() && ACC().some((x) => U.on[x]);
-    if (capApplies) h += capTree() + secTree();
+    if (capApplies) h += capTree();
     hView = "mkt";
     if (U.mkt === "all") {
       const D2 = dash({ mkt: "all", accs: ACC() }), T = D2.T;
@@ -3542,6 +3569,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       secTap(k);
       secSave();
       U.panel = "";
+    } else if (a === "upnltog") {
+      U.upnlCol = !U.upnlCol;
+      upnlSave();
     } else if (a === "sectog") {
       U.secCol = U.secCol || {};
       U.secCol[k] = U.secCol[k] ? 0 : 1;
@@ -4520,6 +4550,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   }
   try {
     secLoad();
+  } catch (_) {
+  }
+  try {
+    upnlLoad();
   } catch (_) {
   }
   try {
