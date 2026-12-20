@@ -166,12 +166,30 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 
 /* Holdings: existing market / Stocks-Funds filter block pinned under the sticky header (17 Dec 2026) */
 .holdstick{position:sticky;top:48px;z-index:4;background:var(--bg)}
-/* Holdings sector filter + Sector wise view, and sector total rows (20 Dec 2026) */
+/* Holdings sector filter + Sector wise view, sector cards with minimize/maximize and sector totals (20 Dec 2026, redesigned) */
+.secbar{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin:3px 0 2px;min-width:0}
+.secbar select.secsel{flex:1 1 auto;min-width:0;width:auto;height:34px;padding:4px 26px 4px 10px;font-size:13px;border-radius:9px;background-color:var(--card);color:var(--tx);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.secbar select.secsel.on{border-color:var(--acc);color:var(--tx)}
+.secbar .chip{flex:none;white-space:nowrap;padding:6px 10px;font:inherit;font-size:12px;line-height:1.3}
 .secf .chip.wise{border-style:dashed}
-.sechead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 2px 2px;font-weight:650;font-size:13.5px}
-.sechead i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
-.row.sectot{cursor:default;border-style:dashed;background:var(--card2)}
-.row.sectot .n{font-weight:650}
+.secf .chip.wise.on{border-style:solid;background:rgba(91,141,239,.18);border-color:var(--acc);color:var(--tx)}
+.secf .chip.secalltog{color:var(--tx2)}
+.secgrp{border:1px solid var(--bd);border-radius:12px;background:rgba(255,255,255,.015);padding:0 8px 8px;margin:10px 0;overflow:hidden}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 -8px 2px;padding:9px 10px;font-weight:650;font-size:13.5px;background:var(--card2);border-bottom:1px solid var(--bd);cursor:pointer;user-select:none}
+.sechead .shl{display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden}
+.sechead .shn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sechead .sub{font-weight:400;white-space:nowrap}
+.sechead i{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px}
+.secmm{flex:none;width:28px;height:28px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:17px;line-height:1;padding:0;cursor:pointer}
+.secgrp.col .sechead{border-bottom:none;margin-bottom:0}
+.secbody .row:first-child{margin-top:6px}
+.snum{color:var(--tx2);font-weight:500;font-variant-numeric:tabular-nums;margin-right:2px}
+.sectot{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;margin-top:6px;padding:7px 9px;border:1px dashed var(--bd);border-radius:10px;background:var(--card2)}
+.sectot .stc{display:flex;flex-direction:column;min-width:0}
+.sectot .stp{text-align:right;align-items:flex-end}
+.sectot .stl{font-size:10.5px;color:var(--tx2);text-transform:uppercase;letter-spacing:.05em}
+.sectot .stv{font-size:12.5px;font-weight:650;white-space:nowrap}
+.secgrp.col .sectot{margin-top:8px}
 </style>
 </head>
 <body>
@@ -884,6 +902,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   const SEC_LS = "portfolio-keeper-holdsec";
   U.sec = {};
   U.secWise = false;
+  U.secCol = {};
   const secOf = (r) => r.sector && String(r.sector).trim() || (r.gold ? "Gold ETF" : "Unclassified");
   const secSel = () => Object.keys(U.sec).filter((k) => U.sec[k]);
   const secOn = () => secSel().length > 0;
@@ -892,25 +911,30 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       const v = JSON.parse(window.localStorage && localStorage.getItem(SEC_LS) || "null");
       if (v && typeof v === "object") {
         U.secWise = !!v.wise;
-        if (Array.isArray(v.sel)) v.sel.forEach((k) => {
-          if (typeof k === "string") U.sec[k] = 1;
-        });
+        U.sec = {};
+        const one = typeof v.one === "string" ? v.one : Array.isArray(v.sel) && v.sel.length === 1 && typeof v.sel[0] === "string" ? v.sel[0] : "";
+        if (one) U.sec[one] = 1;
       }
     } catch (_) {
     }
   }
   function secSave() {
     try {
-      if (window.localStorage) localStorage.setItem(SEC_LS, JSON.stringify({ wise: !!U.secWise, sel: secSel() }));
+      if (window.localStorage) localStorage.setItem(SEC_LS, JSON.stringify({ wise: !!U.secWise, one: secSel()[0] || "", sel: secSel() }));
     } catch (_) {
     }
   }
+  const secPick = (k) => {
+    U.sec = {};
+    if (k) U.sec[k] = 1;
+  };
   const secTap = (k) => {
     U.sec[k] = U.sec[k] ? 0 : 1;
   };
   const secAll = () => {
     U.sec = {};
   };
+  const secCol = (k) => !!(U.secCol && U.secCol[k]);
   function secFilt(rows) {
     const sel = secSel();
     if (!sel.length) return rows;
@@ -1477,37 +1501,36 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       g[k] = (g[k] || 0) + 1;
     });
     const ks = Object.keys(g).sort((a, b) => a.localeCompare(b));
-    const sel = secSel().filter((k) => g[k]);
-    return `<div class="tree secf"><div class="tl">Sector</div><div class="chips"><span class="chip${sel.length ? "" : " on"}" data-a="secall" role="button">All sectors</span>${ks.map((k) => `<span class="chip${U.sec[k] ? " on" : ""}" data-a="sec" data-k="${esc(k)}" role="button" aria-pressed="${!!U.sec[k]}">${esc(k)} \xB7 ${g[k]}</span>`).join("")}<span class="chip wise${U.secWise ? " on" : ""}" data-a="secwise" role="button" aria-pressed="${!!U.secWise}">Sector wise${U.secWise ? " \u2713" : ""}</span></div><div class="sub">Tap sectors to show only those stocks. Sector wise groups every stock under its sector, with a total for each sector.</div></div>`;
+    const cur = secSel().filter((k) => g[k])[0] || "";
+    const tot = Object.values(g).reduce((a, b) => a + b, 0);
+    const multi = U.secWise && !cur && ks.length > 1;
+    const allCol = multi && ks.every((k) => secCol(k));
+    return `<div class="tree secf"><div class="tl">Sector</div><div class="secbar"><select class="secsel${cur ? " on" : ""}" data-a="secsel" aria-label="Sector filter"><option value=""${cur ? "" : " selected"}>All sectors (${tot})</option>${ks.map((k) => `<option value="${esc(k)}"${cur === k ? " selected" : ""}>${esc(k)} (${g[k]})</option>`).join("")}</select><button type="button" class="chip wise${U.secWise ? " on" : ""}" data-a="secwise" aria-pressed="${!!U.secWise}">Sector wise${U.secWise ? " \u2713" : ""}</button>${multi ? `<button type="button" class="chip secalltog" data-a="secalltog" data-k="${allCol ? "expand" : "collapse"}">${allCol ? "Expand all" : "Collapse all"}</button>` : ""}</div></div>`;
   }
   function secTotRow(label, rows) {
     const inv = rows.reduce((s, r) => s + (r.inv || 0), 0), val = rows.reduce((s, r) => s + (r.val || 0), 0), pnl = val - inv;
-    return `<div class="row sectot" data-sec-total="${esc(label)}"><div class="a"><span class="n">Total \xB7 ${esc(label)} <span class="sub">(${rows.length})</span></span><span class="vr">${rs(val, 0)}<span class="invl">Invested ${rs(inv, 0)}</span></span></div><div class="m"><span>Invested ${rs(inv, 0)} \xB7 Current ${rs(val, 0)}</span><span>P&amp;L ${plc(pnl, inv ? pnl / inv * 100 : 0)}</span></div></div>`;
+    return `<div class="sectot" data-sec-total="${esc(label)}"><div class="stc"><span class="stl">Invested</span><span class="stv">${rs(inv, 0)}</span></div><div class="stc"><span class="stl">Current</span><span class="stv">${rs(val, 0)}</span></div><div class="stc stp"><span class="stl">P&amp;L</span><span class="stv">${plc(pnl, inv ? pnl / inv * 100 : 0)}</span></div></div>`;
   }
   function secHead(k, rows) {
-    const val = rows.reduce((s, r) => s + (r.val || 0), 0);
-    return `<div class="sechead" data-sec-head="${esc(k)}"><span><i style="background:${SEC_COL[k] || "#8A94A6"}"></i>${esc(k)}</span><span class="sub">${rows.length} holding${rows.length > 1 ? "s" : ""} \xB7 ${sh(val)}</span></div>`;
+    const c = secCol(k);
+    return `<div class="sechead" data-a="sectog" data-k="${esc(k)}" data-sec-head="${esc(k)}" role="button" aria-expanded="${!c}"><span class="shl"><i style="background:${SEC_COL[k] || "#8A94A6"}"></i><span class="shn">${esc(k)}</span><span class="sub">${rows.length} stock${rows.length > 1 ? "s" : ""}</span></span><button type="button" class="secmm" data-a="sectog" data-k="${esc(k)}" aria-expanded="${!c}" aria-label="${c ? "Expand" : "Minimize"} ${esc(k)}" tabindex="-1">${c ? "+" : "\u2212"}</button></div>`;
   }
   function listInSec(rows) {
     if (!U.secWise && !secOn()) return listIn(rows);
     if (!rows.length) return '<div class="empty">No stocks match the selected filters.</div>';
-    if (!U.secWise) {
-      const sel = secSel();
-      return listIn(rows) + secTotRow(sel.length === 1 ? sel[0] : "Selected sectors", rows);
-    }
     const g = {};
     rows.forEach((r) => {
       const k = secOf(r);
       (g[k] = g[k] || []).push(r);
     });
     const ks = Object.keys(g).sort((a, b) => g[b].reduce((s, r) => s + r.val, 0) - g[a].reduce((s, r) => s + r.val, 0) || a.localeCompare(b));
-    return ks.map((k) => secHead(k, g[k]) + listIn(g[k]) + secTotRow(k, g[k])).join("");
+    return ks.map((k) => `<div class="secgrp${secCol(k) ? " col" : ""}" data-sec-grp="${esc(k)}">${secHead(k, g[k])}${secCol(k) ? "" : `<div class="secbody">${listIn(g[k], true)}</div>`}${secTotRow(k, g[k])}</div>`).join("");
   }
-  function listIn(rows) {
-    let h = "";
+  function listIn(rows, numbered) {
+    let h = "", sn = 0;
     rows.forEach((r) => {
       const id = "hi:" + r.name, dp = r.dayBase ? r.day / r.dayBase * 100 : 0;
-      h += `<div class="row" data-a="panel" data-k="${esc(id)}"><div class="a"><span class="n">${esc(r.name)}${r.dead ? '<span class="tag">\u20B90</span>' : ""}</span><span class="vr">${sh(r.val)}${invTxt(r.inv, sh)}</span></div><div class="m"><span>${q(r.qty)} \xB7 \u20B9${num(r.price, 2)} vs \u20B9${num(r.avg, 2)}</span><span>${plc(r.pnl, r.pp)}</span></div>${dayLine(r.prev != null && !r.dead ? r.day : null, r.prev != null && !r.dead ? r.dayBase : 0, (v) => rs(v, 0), `${esc(r.capLbl || r.cap)}${isGoldEtf(r) ? "" : " \xB7 " + mcapTxt(r)} \xB7 ${r.w.toFixed(1)}%`)}</div>`;
+      h += `<div class="row" data-a="panel" data-k="${esc(id)}"><div class="a"><span class="n">${numbered ? `<span class="snum">${++sn}.</span> ` : ""}${esc(r.name)}${r.dead ? '<span class="tag">\u20B90</span>' : ""}</span><span class="vr">${sh(r.val)}${invTxt(r.inv, sh)}</span></div><div class="m"><span>${q(r.qty)} \xB7 \u20B9${num(r.price, 2)} vs \u20B9${num(r.avg, 2)}</span><span>${plc(r.pnl, r.pp)}</span></div>${dayLine(r.prev != null && !r.dead ? r.day : null, r.prev != null && !r.dead ? r.dayBase : 0, (v) => rs(v, 0), `${esc(r.capLbl || r.cap)}${isGoldEtf(r) ? "" : " \xB7 " + mcapTxt(r)} \xB7 ${r.w.toFixed(1)}%`)}</div>`;
       if (U.panel === id) {
         const accs = Object.entries(r.lots.reduce((o, l) => {
           o[l.acc] = (o[l.acc] || 0) + l.qty;
@@ -3519,7 +3542,21 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
       secTap(k);
       secSave();
       U.panel = "";
-    } else if (a === "secall") {
+    } else if (a === "sectog") {
+      U.secCol = U.secCol || {};
+      U.secCol[k] = U.secCol[k] ? 0 : 1;
+      U.panel = "";
+    } else if (a === "secalltog") {
+      U.secCol = {};
+      if (k === "collapse") {
+        const accs = ACC().filter((x) => U.on[x]);
+        SVx(accs).forEach((r) => {
+          U.secCol[secOf(r)] = 1;
+        });
+      }
+      U.panel = "";
+    } else if (a === "secsel") return;
+    else if (a === "secall") {
       secAll();
       secSave();
       U.panel = "";
@@ -3698,6 +3735,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   document.addEventListener("change", (ev) => {
     const el = ev.target;
     if (el.dataset && el.dataset.a === "import" && el.files && el.files[0]) doImport(el.files[0]);
+    if (el.dataset && el.dataset.a === "secsel") {
+      secPick(el.value);
+      secSave();
+      U.panel = "";
+      render();
+    }
   });
   document.addEventListener("input", (ev) => {
     const f = ev.target.closest("form[data-form=trade]");
