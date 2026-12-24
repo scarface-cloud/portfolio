@@ -201,6 +201,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 /* Unrealised P&L % heading minimize/maximize (20 Dec 2026) */
 h2.upnlh{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;user-select:none}
 h2.upnlh .secmm{font-weight:400}
+
+/* Fund card: start date + XIRR under the fund name (24 Dec 2026) */
+.row .fxr{color:var(--tx2);font-size:12px;display:flex;gap:5px;margin-top:1px;white-space:nowrap;overflow:hidden}
+.row .fxr .na{color:var(--tx2)}
 </style>
 </head>
 <body>
@@ -667,7 +671,69 @@ h2.upnlh .secmm{font-weight:400}
     if (!l.nosplit && d > 5e-3 && d <= 0.01 * gross) return { px, chg: r2(d), kind: "e" };
     return { px: cost / qv, chg: null, kind: "b" };
   }
-  G.PFE = { capOf, AMFI, lotSplit, compute, matchSeedLots, stockView, txScope, fyRows, fyTax, fyOf, nseCharges, isMetalEtf, parseAmfi, parseAmfiHist, parseYahoo, parseMc, parseCnbc, parseMfapi, parseNps, parseFx, nseOpen, usOpen, todayISO, daysBetween, dmyToIso, isDebt, isOthMf, r2 };
+  function xirr(flows) {
+    const fl = flows.filter((f) => Math.abs(f[1]) > 1e-9);
+    if (!fl.length || Math.min(...fl.map((f) => f[1])) >= 0 || Math.max(...fl.map((f) => f[1])) <= 0) return null;
+    const d0 = fl.map((f) => f[0]).sort()[0];
+    const ts = fl.map((f) => [daysBetween(d0, f[0]) / 365, f[1]]);
+    const g = (r) => ts.reduce((s, [t, a]) => s + a / Math.pow(1 + r, t), 0);
+    let lo = -0.9999, hi = 10;
+    let flo = g(lo);
+    if (flo * g(hi) > 0) return null;
+    for (let i = 0; i < 200; i++) {
+      const mid = (lo + hi) / 2, fm = g(mid);
+      if (Math.abs(fm) < 1e-7) break;
+      if (flo * fm < 0) hi = mid;
+      else {
+        lo = mid;
+        flo = fm;
+      }
+    }
+    return (lo + hi) / 2;
+  }
+  function mfPerf(f, M, stored) {
+    const code = String(f.code);
+    const cur = (M.mfLots || []).filter((l) => String(l.code) === code && l.units > 1e-9).map((l) => ({ date: l.date, units: +l.units, cost: +l.cost }));
+    const st = stored && stored.funds && stored.funds[code];
+    let lots, src;
+    if (Array.isArray(st) && st.length) {
+      src = "history";
+      lots = st.map((x2) => ({ date: x2[0], cost: +x2[1], units: +x2[2] }));
+      const last = lots.reduce((m, l) => l.date > m ? l.date : m, "");
+      const inStored = (l) => st.some((x2) => x2[0] === l.date && (Math.abs(+x2[2] - l.units) < 11e-4 || Math.abs(+x2[1] - l.cost) <= 1));
+      cur.forEach((l) => {
+        if (l.date > last && !inStored(l)) lots.push({ date: l.date, cost: l.cost, units: l.units });
+      });
+    } else {
+      src = "lots";
+      lots = cur.map((l) => ({ date: l.date, cost: l.cost, units: l.units }));
+    }
+    lots = lots.filter((l) => l.units > 1e-9 && l.date).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    let need = lots.reduce((s, l) => s + l.units, 0) - (+f.units || 0);
+    if (need > 0.01) {
+      const since = stored && stored.asOf || "";
+      const sold = src === "history" && (M.rpl || []).some((r) => r.cls === "mf" && r.src === "app" && (String(r.code) === code || !r.code && r.name === f.short) && (!since || r.date >= since));
+      const order = sold ? lots : [...lots].reverse();
+      for (const l of order) {
+        if (need <= 1e-9) break;
+        const t = Math.min(need, l.units);
+        l.cost *= (l.units - t) / l.units;
+        l.units -= t;
+        need -= t;
+      }
+      lots = lots.filter((l) => l.units > 1e-9);
+    }
+    const first = lots.length ? lots[0].date : "";
+    const navIso = dmyToIso(f.navDate || "");
+    const asof = /^\d{4}-\d\d-\d\d$/.test(navIso) ? navIso : M.today;
+    let x = null;
+    if (lots.length && f.val > 0 && asof) {
+      const r = xirr(lots.map((l) => [l.date, -l.cost]).concat([[asof, f.val]]));
+      x = r == null ? null : r * 100;
+    }
+    return { first, xirr: x, src, n: lots.length, asof };
+  }
+  G.PFE = { capOf, AMFI, lotSplit, compute, matchSeedLots, stockView, txScope, fyRows, fyTax, fyOf, nseCharges, isMetalEtf, parseAmfi, parseAmfiHist, parseYahoo, parseMc, parseCnbc, parseMfapi, parseNps, parseFx, nseOpen, usOpen, todayISO, daysBetween, dmyToIso, xirr, mfPerf, isDebt, isOthMf, r2 };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 <script>(function() {
@@ -1568,11 +1634,26 @@ h2.upnlh .secmm{font-weight:400}
     });
     return h;
   }
+  const dISO = (iso) => {
+    const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || "");
+    return m ? `${m[3]}-${MON[+m[2] - 1]}-${m[1]}` : "\u2014";
+  };
+  function fundPerfLine(f) {
+    let p = null;
+    try {
+      p = E.mfPerf(f, M, S.meta && S.meta.mfFlows);
+    } catch (_) {
+      p = null;
+    }
+    if (p && p.src !== "history") p = null;
+    const xs = p && p.xirr != null && isFinite(p.xirr) ? `<span class="${tc(p.xirr)}">XIRR ${p.xirr > 0 ? "+" : p.xirr < 0 ? "\u2212" : ""}${Math.abs(p.xirr).toFixed(2)}%</span>` : '<span class="na">XIRR \u2014</span>';
+    return `<div class="fxr" data-fund-perf="${f.code}"><span>Since ${p && p.first ? dISO(p.first) : "\u2014"}</span><span class="fxs">\xB7</span>${xs}</div>`;
+  }
   function listMf(rows) {
     let h = "";
     rows.forEach((f) => {
       const id = "hm:" + f.code;
-      h += `<div class="row" data-a="panel" data-k="${id}"><div class="a"><span class="n">${esc(f.short)}</span><span class="vr">${sh(f.val)}${invTxt(f.cost, sh)}</span></div><div class="m"><span>${esc(f.cat)} \xB7 NAV ${num(f.nav, 4)} (${esc(f.navDate)})</span><span>${plc(f.pnl, f.pp)}</span></div>${dayLine(f.prev > 0 && f.prevDate ? f.day : null, f.prev > 0 && f.prevDate ? f.dayBase : 0, (v) => rs(v, 0), `${+f.units.toFixed(3)} units${f.units > 0 ? " \xB7 avg \u20B9" + num(f.cost / f.units, 2) : ""}`)}</div>`;
+      h += `<div class="row" data-a="panel" data-k="${id}"><div class="a"><span class="n">${esc(f.short)}</span><span class="vr">${sh(f.val)}${invTxt(f.cost, sh)}</span></div>${fundPerfLine(f)}<div class="m"><span>${esc(f.cat)} \xB7 NAV ${num(f.nav, 4)} (${esc(f.navDate)})</span><span>${plc(f.pnl, f.pp)}</span></div>${dayLine(f.prev > 0 && f.prevDate ? f.day : null, f.prev > 0 && f.prevDate ? f.dayBase : 0, (v) => rs(v, 0), `${+f.units.toFixed(3)} units${f.units > 0 ? " \xB7 avg \u20B9" + num(f.cost / f.units, 2) : ""}`)}</div>`;
       if (U.panel === id) {
         const oth = E.isOthMf(f.cat);
         h += panel(id, `<div class="kv"><div>Units</div><div>${+f.units.toFixed(3)}</div><div>Avg NAV</div><div>${num(f.cost / f.units, 4)}</div><div>Invested</div><div>${rs(f.cost, 2)}</div><div>AMFI code</div><div>${f.code}</div>${f.prev ? `<div>Prev NAV</div><div>${num(f.prev, 4)} (${esc(f.prevDate)})</div>` : ""}</div>` + tbl(["Date", "Units", "Cost", "Held", "Term", ""], [...f.lots].sort((a, b) => a.date < b.date ? -1 : 1).map((l) => {
@@ -4216,6 +4297,10 @@ h2.upnlh .secmm{font-weight:400}
           C.sched.made = C.sched.made || u.made;
           const had = S.meta && S.meta.sipSched;
           lines.push({ t: (had ? "Replace" : "Save") + " the SIP schedule on this phone: " + o.sched.sips.length + " SIPs. From now on the app adds each SIP instalment by itself once its NAV is out." });
+        } else if (o.op === "mfFlows" && o.flows && typeof o.flows === "object") {
+          const nf = Object.keys(o.flows).length;
+          C.mfFlows = { asOf: o.asOf || "", funds: JSON.parse(JSON.stringify(o.flows)) };
+          lines.push({ t: `${C.mfFlows && S.meta && S.meta.mfFlows ? "Replace" : "Save"} the purchase history of ${nf} funds on this phone (used for each fund's start date and XIRR)` });
         } else lines.push({ t: `Unknown change (${esc(o.op || "?")})`, skip: "not supported" });
       }
     } finally {
@@ -4290,6 +4375,7 @@ h2.upnlh .secmm{font-weight:400}
     S.txns = pl.state.txns;
     S.meta = S.meta || {};
     if (!appliedIds().includes(p.u.id)) S.meta.appliedUpdates = appliedIds().concat([p.u.id]);
+    if (pl.state.mfFlows) S.meta.mfFlows = pl.state.mfFlows;
     if (pl.state.sched) {
       const old = S.meta.sipSched || {};
       const ns = pl.state.sched;
