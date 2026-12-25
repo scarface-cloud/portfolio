@@ -564,6 +564,53 @@ h2.upnlh .secmm{font-weight:400}
     const m = (1 + (sur || 0) / 100) * (1 + M.tax.cess);
     return txScope(rows.map((r) => ({ b: r.b, g: r.gain })), slab / 100, m, M.tax);
   }
+  const isMomAcc = (a) => /_sk$/.test(String(a || ""));
+  const momAccOf = (M) => (M && M.accts || []).find(isMomAcc) || "";
+  const txAdd = (a, b) => {
+    const o = { ...a };
+    Object.keys(a).forEach((k) => {
+      if (typeof a[k] === "number") o[k] = a[k] + (typeof b[k] === "number" ? b[k] : 0);
+    });
+    return o;
+  };
+  function fyWho(M, rows, slab, sur) {
+    const self = fyTax(M, rows.filter((r) => !(r.cls === "in" && isMomAcc(r.acc))), slab, sur);
+    const mom = fyTax(M, rows.filter((r) => r.cls === "in" && isMomAcc(r.acc)), slab, sur);
+    return { self, mom, sum: txAdd(self, mom) };
+  }
+  function unrealLots(M) {
+    const T = M.tax, out = [], today = M.today;
+    const age = (d) => d ? daysBetween(d, today) : 9999;
+    (M.inLots || []).forEach((l) => {
+      const st = M.stocks && M.stocks[l.name] || M.inH && M.inH[l.name];
+      if (!st || !(l.qty > 1e-9)) return;
+      const px = st.dead ? 0 : +st.price || 0, cps = l.qty ? l.cost / l.qty : 0;
+      const f = T.fmv && T.fmv[l.name];
+      const c = l.date && l.date <= T.fmvDate && f ? Math.max(cps, Math.min(f, px)) : cps;
+      const oth = isMetalEtf(st), lt = !l.date || age(l.date) > T.eqDays;
+      out.push({ cls: "in", acc: l.acc || "", b: lt ? oth ? "ltOth" : "ltEq" : oth ? "stSlab" : "stEq", g: (px - c) * l.qty });
+    });
+    (M.mfLots || []).forEach((l) => {
+      const f = M.funds && M.funds[l.code];
+      if (!f || !(f.nav > 0) || !(l.units > 1e-9)) return;
+      const debt = isDebt(f.cat), oth = isOthMf(f.cat), lt = !debt && age(l.date) > (oth ? T.othDays : T.eqDays);
+      out.push({ cls: "mf", acc: "", b: debt ? "stSlab" : oth ? lt ? "ltOth" : "stSlab" : lt ? "ltEq" : "stEq", g: f.nav * l.units - l.cost });
+    });
+    (M.usLots || []).forEach((l) => {
+      const u = M.us && M.us[l.tk];
+      if (!u || !(u.price > 0) || !(l.qty > 1e-9)) return;
+      const fx = +l.fx > 0 ? +l.fx : M.fx;
+      out.push({ cls: "us", acc: "", b: age(l.date) > T.othDays ? "ltOth" : "stSlab", g: l.qty * u.price * M.fx - (l.cost != null ? l.cost : l.qty * l.px) * fx });
+    });
+    return out;
+  }
+  function unrealWho(M, slab, sur, opts) {
+    const o = opts || {}, m = (1 + (sur || 0) / 100) * (1 + M.tax.cess), sl = slab / 100;
+    const lots = unrealLots(M).filter((l) => l.cls === "in" ? o.in !== false && (!o.accs || o.accs.includes(l.acc)) : l.cls === "mf" ? o.mf !== false : o.us !== false);
+    const self = txScope(lots.filter((l) => !(l.cls === "in" && isMomAcc(l.acc))), sl, m, M.tax);
+    const mom = txScope(lots.filter((l) => l.cls === "in" && isMomAcc(l.acc)), sl, m, M.tax);
+    return { self, mom, sum: txAdd(self, mom) };
+  }
   function parseAmfi(txt) {
     const out = {};
     txt.split(/\r?\n/).forEach((ln) => {
@@ -733,7 +780,7 @@ h2.upnlh .secmm{font-weight:400}
     }
     return { first, xirr: x, src, n: lots.length, asof };
   }
-  G.PFE = { capOf, AMFI, lotSplit, compute, matchSeedLots, stockView, txScope, fyRows, fyTax, fyOf, nseCharges, isMetalEtf, parseAmfi, parseAmfiHist, parseYahoo, parseMc, parseCnbc, parseMfapi, parseNps, parseFx, nseOpen, usOpen, todayISO, daysBetween, dmyToIso, xirr, mfPerf, isDebt, isOthMf, r2 };
+  G.PFE = { capOf, AMFI, lotSplit, compute, matchSeedLots, stockView, txScope, fyRows, fyTax, fyWho, unrealLots, unrealWho, isMomAcc, momAccOf, fyOf, nseCharges, isMetalEtf, parseAmfi, parseAmfiHist, parseYahoo, parseMc, parseCnbc, parseMfapi, parseNps, parseFx, nseOpen, usOpen, todayISO, daysBetween, dmyToIso, xirr, mfPerf, isDebt, isOthMf, r2 };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 <script>(function() {
@@ -1796,6 +1843,14 @@ h2.upnlh .secmm{font-weight:400}
     }
     return h;
   }
+  function whoKv(w, showSelf, showMom, momAcc, what) {
+    const one = (lb, x) => `<div><b>${esc(lb)}</b></div><div></div><div>${esc(what)} LTCG (net)</div><div>${srs(x.ltG)}</div><div>${esc(what)} STCG (net)</div><div>${srs(x.stG)}</div><div>Equity LTCG after set-off</div><div>${rs(x.ltEqNet)}</div><div>\u20B91.25 L exemption used</div><div>${rs(x.ex)}</div><div>Exemption left</div><div>${rs(x.headroom)}</div><div>STCG tax</div><div>${rs(x.st)}</div><div>LTCG tax</div><div>${rs(x.lt)}</div><div>Tax incl. 4% cess</div><div>${rs(x.tax)}</div>`;
+    let o = '<div class="kv">';
+    if (showSelf) o += one("Self (other accounts + mutual funds)", w.self);
+    if (showMom) o += one("Mother (" + (momAcc || "separate account") + ", separate PAN)", w.mom);
+    if (showSelf && showMom) o += `<div><b>Total</b></div><div>${rs(w.self.tax + w.mom.tax)}</div>`;
+    return o + "</div>";
+  }
   function vRpl() {
     const fy = E.fyOf(M.today), D = dash(), sl = S.settings.slab, su = S.settings.sur;
     let h = filterTree() + `<h1>${esc(fy.label)} realised</h1>` + slabChips();
@@ -1805,13 +1860,18 @@ h2.upnlh .secmm{font-weight:400}
     const sec = (key, title, rows, exRows, isUs) => {
       if (!rows.length) return "";
       const t = E.fyTax(M, exRows, sl, su), tr = E.fyTax(M, rows, sl, su);
+      const momAcc = E.momAccOf(M), accsSel = D.accs || [];
+      const whoMom = !!momAcc && (!D.showIn || accsSel.includes(momAcc)), whoSelf = !D.showIn || accsSel.some((a) => !E.isMomAcc(a)) || !!D.showMf;
+      const wR = E.fyWho(M, exRows, sl, su);
+      const trW = isUs ? tr : whoSelf && whoMom ? wR.sum : whoMom ? wR.mom : wR.self;
       const g = rows.reduce((s, r) => s + r.gain, 0), st = rows.filter((r) => r.b.startsWith("st")), lt = rows.filter((r) => r.b.startsWith("lt"));
       const sG = st.reduce((s, r) => s + r.gain, 0), lG = lt.reduce((s, r) => s + r.gain, 0), sale = rows.reduce((s, r) => s + r.net, 0);
-      let o = `<h2>${esc(title)}</h2><div class="grid">${tile(key + ":all", "Realised P&L", ssh(g), rows.length + " lots", tc(g))}${tile(key + ":st", "STCG", ssh(sG), st.length + " lots", tc(sG))}${tile(key + ":lt", "LTCG", ssh(lG), lt.length + " lots", tc(lG))}${tile(key + ":tax", "Est. tax", rs(tr.tax), "STCG " + rs(tr.st) + " \xB7 LTCG " + rs(tr.lt))}${isUs ? "" : tile(key + ":ex", "LTCG exemption left", rs(t.headroom), "of " + rs(M.tax.exempt) + " \xB7 stocks + funds")}${tile(key + ":sale", "Sale value", sh(sale), "")}</div>`;
+      let o = `<h2>${esc(title)}</h2><div class="grid">${tile(key + ":all", "Realised P&L", ssh(g), rows.length + " lots", tc(g))}${tile(key + ":st", "STCG", ssh(sG), st.length + " lots", tc(sG))}${tile(key + ":lt", "LTCG", ssh(lG), lt.length + " lots", tc(lG))}${tile(key + ":tax", "Est. tax", rs(trW.tax), "STCG " + rs(trW.st) + " \xB7 LTCG " + rs(trW.lt) + (isUs ? "" : " \xB7 Self + Mother separate exemptions"))}${isUs ? "" : (whoSelf ? tile(key + ":exs", "Exemption left \xB7 Self", rs(wR.self.headroom), "of " + rs(M.tax.exempt) + " \xB7 LTCG " + srs(wR.self.ltG) + " \xB7 STCG " + srs(wR.self.stG)) : "") + (whoMom ? tile(key + ":exm", "Exemption left \xB7 Mother (" + momAcc + ")", rs(wR.mom.headroom), "of " + rs(M.tax.exempt) + " \xB7 LTCG " + srs(wR.mom.ltG) + " \xB7 STCG " + srs(wR.mom.stG)) : "")}${tile(key + ":sale", "Sale value", sh(sale), "")}</div>`;
       const rt = (list) => tbl(["Date", "Name", "Acct", "Qty", "Bought", "Cost", "Net sale", "Gain", ""], [...list].sort((a, b) => a.date < b.date ? 1 : -1).map((r) => [fd(r.date), rowEd(r) + esc(r.name) + edTag(r), esc(r.acc || "\u2014"), q(r.qty), fd(r.buyDate), num(r.cost, 0), num(r.net, 0), `<span class="${tc(r.gain)}">${srs(r.gain, 0)}</span>`, r.b.startsWith("lt") ? "LT" : "ST"]), ["Total", "", "", "", "", num(list.reduce((s, r) => s + r.cost, 0), 0), num(list.reduce((s, r) => s + r.net, 0), 0), srs(list.reduce((s, r) => s + r.gain, 0), 0), ""]);
       o += panel(key + ":all", rt(rows)) + panel(key + ":st", rt(st)) + panel(key + ":lt", rt(lt)) + panel(key + ":sale", rt(rows));
-      o += panel(key + ":tax", `<div class="kv"><div>ST net taxable</div><div>${rs(tr.stN)}</div><div>LT net after exemption</div><div>${rs(tr.ltN)}</div><div>STCG tax</div><div>${rs(tr.st)}</div><div>LTCG tax</div><div>${rs(tr.lt)}</div><div>Total incl. 4% cess</div><div>${rs(tr.tax)}</div></div>`);
-      if (!isUs) o += panel(key + ":ex", `<div class="kv"><div>Equity LTCG net (stocks + funds)</div><div>${rs(t.ltEqNet)}</div><div>Exemption</div><div>${rs(M.tax.exempt)}</div><div>Left</div><div>${rs(t.headroom)}</div></div>` + rt(exRows.filter((r) => r.b === "ltEq")));
+      o += panel(key + ":tax", isUs ? `<div class="kv"><div>ST net taxable</div><div>${rs(tr.stN)}</div><div>LT net after exemption</div><div>${rs(tr.ltN)}</div><div>STCG tax</div><div>${rs(tr.st)}</div><div>LTCG tax</div><div>${rs(tr.lt)}</div><div>Total incl. 4% cess</div><div>${rs(tr.tax)}</div></div>` : whoKv(wR, whoSelf, whoMom, momAcc, "Realised"));
+      if (!isUs && whoSelf) o += panel(key + ":exs", whoKv({ self: wR.self, mom: wR.mom }, true, false, momAcc, "Realised") + rt(exRows.filter((r) => r.b === "ltEq" && !(r.cls === "in" && E.isMomAcc(r.acc)))));
+      if (!isUs && whoMom) o += panel(key + ":exm", whoKv({ self: wR.self, mom: wR.mom }, false, true, momAcc, "Realised") + rt(exRows.filter((r) => r.b === "ltEq" && r.cls === "in" && E.isMomAcc(r.acc))));
       return o;
     };
     const kinds = [...D.showIn ? ["in"] : [], ...D.showMf ? ["mf"] : []];
@@ -1819,6 +1879,17 @@ h2.upnlh .secmm{font-weight:400}
     h += sec("r", kinds.length === 2 ? "Stocks + mutual funds" : kinds[0] === "mf" ? "Mutual funds" : "Indian stocks", E.fyRows(M, kinds, D.accs, fy), ex, false);
     if (D.showIn) h += rplHistSection();
     if (D.showUs) h += sec("ru", "US stocks", E.fyRows(M, ["us"], null, fy), [], true);
+    {
+      const momAcc = E.momAccOf(M), accsSel = D.accs || [];
+      const whoMom = !!momAcc && D.showIn && accsSel.includes(momAcc), whoSelf = D.showIn && accsSel.some((a) => !E.isMomAcc(a)) || D.showMf || D.showUs;
+      const wU = E.unrealWho(M, sl, su, { in: D.showIn, mf: D.showMf, us: D.showUs, accs: D.showIn ? accsSel : null });
+      const tot = (whoSelf ? wU.self.tax : 0) + (whoMom ? wU.mom.tax : 0);
+      if (whoSelf || whoMom) {
+        h += `<h2>Tax if sold today \xB7 Self vs Mother</h2><div class="grid">${whoSelf ? tile("u:self", "Unrealised tax \xB7 Self", rs(wU.self.tax), "LTCG " + srs(wU.self.ltG) + " \xB7 STCG " + srs(wU.self.stG) + " \xB7 exemption left " + rs(wU.self.headroom)) : ""}${whoMom ? tile("u:mom", "Unrealised tax \xB7 Mother (" + esc(momAcc) + ")", rs(wU.mom.tax), "LTCG " + srs(wU.mom.ltG) + " \xB7 STCG " + srs(wU.mom.stG) + " \xB7 exemption left " + rs(wU.mom.headroom)) : ""}${whoSelf && whoMom ? tile("u:sum", "Unrealised tax \xB7 total", rs(tot), "Self " + rs(wU.self.tax) + " + Mother " + rs(wU.mom.tax) + " \xB7 separate \u20B91.25 L exemptions") : ""}</div>`;
+        h += panel("u:self", whoKv(wU, true, false, momAcc, "Unrealised")) + panel("u:mom", whoKv(wU, false, true, momAcc, "Unrealised")) + panel("u:sum", whoKv(wU, true, true, momAcc, "Unrealised"));
+        h += '<div class="sub">Estimate if sold today, slab ' + sl + "% + 4% cess. Self and Mother are separate taxpayers, each with its own \u20B91.25 L equity-LTCG exemption. Updates when you add a buy or sell.</div>";
+      }
+    }
     if (h.indexOf("<h2>") < 0) h += '<div class="sub">\u2014</div>';
     return h;
   }
