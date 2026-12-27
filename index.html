@@ -1843,11 +1843,18 @@ h2.upnlh .secmm{font-weight:400}
     }
     return h;
   }
+  function ownAccLbl() {
+    const ids = (ACC() || []).filter((a) => !E.isMomAcc(a));
+    return (ids.length ? ids.join(" / ") : "other accounts") + " + MFs";
+  }
+  function skAccLbl(momAcc) {
+    return momAcc || ((ACC() || []).find((a) => E.isMomAcc(a)) || "");
+  }
   function whoKv(w, showSelf, showMom, momAcc, what) {
     const one = (lb, x) => `<div><b>${esc(lb)}</b></div><div></div><div>${esc(what)} LTCG (net)</div><div>${srs(x.ltG)}</div><div>${esc(what)} STCG (net)</div><div>${srs(x.stG)}</div><div>Equity LTCG after set-off</div><div>${rs(x.ltEqNet)}</div><div>\u20B91.25 L exemption used</div><div>${rs(x.ex)}</div><div>Exemption left</div><div>${rs(x.headroom)}</div><div>STCG tax</div><div>${rs(x.st)}</div><div>LTCG tax</div><div>${rs(x.lt)}</div><div>Tax incl. 4% cess</div><div>${rs(x.tax)}</div>`;
     let o = '<div class="kv">';
-    if (showSelf) o += one("Self (other accounts + mutual funds)", w.self);
-    if (showMom) o += one("Mother (" + (momAcc || "separate account") + ", separate PAN)", w.mom);
+    if (showSelf) o += one(ownAccLbl(), w.self);
+    if (showMom) o += one(skAccLbl(momAcc) + " (separate PAN)", w.mom);
     if (showSelf && showMom) o += `<div><b>Total</b></div><div>${rs(w.self.tax + w.mom.tax)}</div>`;
     return o + "</div>";
   }
@@ -1866,7 +1873,7 @@ h2.upnlh .secmm{font-weight:400}
       const trW = isUs ? tr : whoSelf && whoMom ? wR.sum : whoMom ? wR.mom : wR.self;
       const g = rows.reduce((s, r) => s + r.gain, 0), st = rows.filter((r) => r.b.startsWith("st")), lt = rows.filter((r) => r.b.startsWith("lt"));
       const sG = st.reduce((s, r) => s + r.gain, 0), lG = lt.reduce((s, r) => s + r.gain, 0), sale = rows.reduce((s, r) => s + r.net, 0);
-      let o = `<h2>${esc(title)}</h2><div class="grid">${tile(key + ":all", "Realised P&L", ssh(g), rows.length + " lots", tc(g))}${tile(key + ":st", "STCG", ssh(sG), st.length + " lots", tc(sG))}${tile(key + ":lt", "LTCG", ssh(lG), lt.length + " lots", tc(lG))}${tile(key + ":tax", "Est. tax", rs(trW.tax), "STCG " + rs(trW.st) + " \xB7 LTCG " + rs(trW.lt) + (isUs ? "" : " \xB7 Self + Mother separate exemptions"))}${isUs ? "" : (whoSelf ? tile(key + ":exs", "Exemption left \xB7 Self", rs(wR.self.headroom), "of " + rs(M.tax.exempt) + " \xB7 LTCG " + srs(wR.self.ltG) + " \xB7 STCG " + srs(wR.self.stG)) : "") + (whoMom ? tile(key + ":exm", "Exemption left \xB7 Mother (" + momAcc + ")", rs(wR.mom.headroom), "of " + rs(M.tax.exempt) + " \xB7 LTCG " + srs(wR.mom.ltG) + " \xB7 STCG " + srs(wR.mom.stG)) : "")}${tile(key + ":sale", "Sale value", sh(sale), "")}</div>`;
+      let o = `<h2>${esc(title)}</h2><div class="grid">${tile(key + ":all", "Realised P&L", ssh(g), rows.length + " lots", tc(g))}${tile(key + ":st", "STCG", ssh(sG), st.length + " lots", tc(sG))}${tile(key + ":lt", "LTCG", ssh(lG), lt.length + " lots", tc(lG))}${tile(key + ":tax", "Est. tax", rs(trW.tax), "STCG " + rs(trW.st) + " \xB7 LTCG " + rs(trW.lt) + (isUs ? "" : " \xB7 " + ownAccLbl() + " and " + skAccLbl(momAcc) + " separate exemptions"))}${isUs ? "" : (whoSelf ? tile(key + ":exs", "Exemption left \xB7 " + ownAccLbl(), rs(wR.self.headroom), "of " + rs(M.tax.exempt) + " \xB7 LTCG " + srs(wR.self.ltG) + " \xB7 STCG " + srs(wR.self.stG)) : "") + (whoMom ? tile(key + ":exm", "Exemption left \xB7 " + momAcc, rs(wR.mom.headroom), "of " + rs(M.tax.exempt) + " \xB7 LTCG " + srs(wR.mom.ltG) + " \xB7 STCG " + srs(wR.mom.stG)) : "")}${tile(key + ":sale", "Sale value", sh(sale), "")}</div>`;
       const rt = (list) => tbl(["Date", "Name", "Acct", "Qty", "Bought", "Cost", "Net sale", "Gain", ""], [...list].sort((a, b) => a.date < b.date ? 1 : -1).map((r) => [fd(r.date), rowEd(r) + esc(r.name) + edTag(r), esc(r.acc || "\u2014"), q(r.qty), fd(r.buyDate), num(r.cost, 0), num(r.net, 0), `<span class="${tc(r.gain)}">${srs(r.gain, 0)}</span>`, r.b.startsWith("lt") ? "LT" : "ST"]), ["Total", "", "", "", "", num(list.reduce((s, r) => s + r.cost, 0), 0), num(list.reduce((s, r) => s + r.net, 0), 0), srs(list.reduce((s, r) => s + r.gain, 0), 0), ""]);
       o += panel(key + ":all", rt(rows)) + panel(key + ":st", rt(st)) + panel(key + ":lt", rt(lt)) + panel(key + ":sale", rt(rows));
       o += panel(key + ":tax", isUs ? `<div class="kv"><div>ST net taxable</div><div>${rs(tr.stN)}</div><div>LT net after exemption</div><div>${rs(tr.ltN)}</div><div>STCG tax</div><div>${rs(tr.st)}</div><div>LTCG tax</div><div>${rs(tr.lt)}</div><div>Total incl. 4% cess</div><div>${rs(tr.tax)}</div></div>` : whoKv(wR, whoSelf, whoMom, momAcc, "Realised"));
@@ -1885,9 +1892,9 @@ h2.upnlh .secmm{font-weight:400}
       const wU = E.unrealWho(M, sl, su, { in: D.showIn, mf: D.showMf, us: D.showUs, accs: D.showIn ? accsSel : null });
       const tot = (whoSelf ? wU.self.tax : 0) + (whoMom ? wU.mom.tax : 0);
       if (whoSelf || whoMom) {
-        h += `<h2>Tax if sold today \xB7 Self vs Mother</h2><div class="grid">${whoSelf ? tile("u:self", "Unrealised tax \xB7 Self", rs(wU.self.tax), "LTCG " + srs(wU.self.ltG) + " \xB7 STCG " + srs(wU.self.stG) + " \xB7 exemption left " + rs(wU.self.headroom)) : ""}${whoMom ? tile("u:mom", "Unrealised tax \xB7 Mother (" + esc(momAcc) + ")", rs(wU.mom.tax), "LTCG " + srs(wU.mom.ltG) + " \xB7 STCG " + srs(wU.mom.stG) + " \xB7 exemption left " + rs(wU.mom.headroom)) : ""}${whoSelf && whoMom ? tile("u:sum", "Unrealised tax \xB7 total", rs(tot), "Self " + rs(wU.self.tax) + " + Mother " + rs(wU.mom.tax) + " \xB7 separate \u20B91.25 L exemptions") : ""}</div>`;
+        h += `<h2>Tax if sold today \xB7 ${esc(ownAccLbl())} vs ${esc(skAccLbl(momAcc))}</h2><div class="grid">${whoSelf ? tile("u:self", "Unrealised tax \xB7 " + ownAccLbl(), rs(wU.self.tax), "LTCG " + srs(wU.self.ltG) + " \xB7 STCG " + srs(wU.self.stG) + " \xB7 exemption left " + rs(wU.self.headroom)) : ""}${whoMom ? tile("u:mom", "Unrealised tax \xB7 " + esc(momAcc), rs(wU.mom.tax), "LTCG " + srs(wU.mom.ltG) + " \xB7 STCG " + srs(wU.mom.stG) + " \xB7 exemption left " + rs(wU.mom.headroom)) : ""}${whoSelf && whoMom ? tile("u:sum", "Unrealised tax \xB7 total", rs(tot), ownAccLbl() + " " + rs(wU.self.tax) + " + " + skAccLbl(momAcc) + " " + rs(wU.mom.tax) + " \xB7 separate \u20B91.25 L exemptions") : ""}</div>`;
         h += panel("u:self", whoKv(wU, true, false, momAcc, "Unrealised")) + panel("u:mom", whoKv(wU, false, true, momAcc, "Unrealised")) + panel("u:sum", whoKv(wU, true, true, momAcc, "Unrealised"));
-        h += '<div class="sub">Estimate if sold today, slab ' + sl + "% + 4% cess. Self and Mother are separate taxpayers, each with its own \u20B91.25 L equity-LTCG exemption. Updates when you add a buy or sell.</div>";
+        h += '<div class="sub">Estimate if sold today, slab ' + sl + "% + 4% cess. " + ownAccLbl() + " and " + skAccLbl(momAcc) + " are separate taxpayers, each with its own \u20B91.25 L equity-LTCG exemption. Updates when you add a buy or sell.</div>";
       }
     }
     if (h.indexOf("<h2>") < 0) h += '<div class="sub">\u2014</div>';
