@@ -205,6 +205,13 @@ h2.upnlh .secmm{font-weight:400}
 /* Fund card: start date + XIRR under the fund name (24 Dec 2026) */
 .row .fxr{color:var(--tx2);font-size:12px;display:flex;gap:5px;margin-top:1px;white-space:nowrap;overflow:hidden}
 .row .fxr .na{color:var(--tx2)}
+
+/* 29 Dec 2026: Home > All allocation legend, one line per row (label, value, %) */
+.pie-leg-1l{display:flex;flex-direction:column;gap:4px;max-height:none;overflow:visible}
+.pie-leg-1l>span{display:grid;grid-template-columns:12px minmax(0,1fr) auto;grid-template-rows:auto;column-gap:8px;align-items:center;padding:3px 6px}
+.pie-leg-1l>span i{grid-row:1;margin-top:0}
+.pie-leg-1l .pie-lab{grid-column:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pie-leg-1l .pie-pcts{grid-column:3;white-space:nowrap;text-align:right}
 </style>
 </head>
 <body>
@@ -621,6 +628,14 @@ h2.upnlh .secmm{font-weight:400}
         if (nav > 0) out[p[0].trim()] = [nav, p[k + 1].trim()];
       }
     });
+    if (Object.keys(out).length < 1e3) {
+      const re = /(?:^|\s)(\d{5,6});[^;\n]*;[^;\n]*;[^;\n]*;[^;\n]*;[^;\n]*;\s*(\d+(?:\.\d+)?);\s*(\d{2}-[A-Za-z]{3}-\d{4})/g;
+      let m;
+      while (m = re.exec(txt)) {
+        const nav = parseFloat(m[2]);
+        if (nav > 0 && !out[m[1]]) out[m[1]] = [nav, m[3]];
+      }
+    }
     return out;
   }
   function parseAmfiHist(txt) {
@@ -1283,8 +1298,8 @@ h2.upnlh .secmm{font-weight:400}
       const pcts = opt.ofTotal ? `<span class="pie-pcts">${p1} of ${esc(ofLab)}<span class="pct2">${(100 * s.val / opt.ofTotal).toFixed(1)}% of total</span></span>` : ` <span class="pie-pcts">${p1}</span>`;
       return `<span data-a="clbl" data-k="${esc(k)}" data-slice="${esc(s.k != null ? s.k : i)}"${canExp ? ' data-expand="1"' : ""} class="${U.clbl === k || othOpen(id, s.k) ? "on" : ""}"><i style="background:${col}"></i><span class="pie-lab">${esc(s.label)} ${sh(s.val)}</span>${pcts}</span>`;
     }).join("");
-    const many = slices.length > 8;
-    let html = `<div class="chart" data-chart="${esc(id)}" data-total="${tot}"><div class="donut"><svg viewBox="0 0 200 200" role="img">${paths}</svg><div class="donut-c">${hole}</div></div><div class="legend pie-leg${many ? " pie-leg-full" : ""}">${leg}</div></div>`;
+    const many = slices.length > 8 && !opt.oneLine;
+    let html = `<div class="chart" data-chart="${esc(id)}" data-total="${tot}"><div class="donut"><svg viewBox="0 0 200 200" role="img">${paths}</svg><div class="donut-c">${hole}</div></div><div class="legend pie-leg${many ? " pie-leg-full" : ""}${opt.oneLine ? " pie-leg-1l" : ""}">${leg}</div></div>`;
     if (!opt.noExpand) {
       const exp = slices.find((s) => s.kids && s.kids.length && othOpen(id, s.k));
       if (exp) {
@@ -1405,9 +1420,24 @@ h2.upnlh .secmm{font-weight:400}
       { k: "ret", label: "Retirement", inv: sumCinv(D.C, ["pf", "nps"]), val: sumC(D.C, ["pf", "nps"]) }
     ];
   }
+  function dashAlloc(D) {
+    const mf = Object.values(M.mfH), hy = (f) => /^hybrid$/i.test(String(f.cat || "").trim());
+    const sv = (a) => a.reduce((s, r) => s + (+r.val || 0), 0);
+    return [
+      { k: "in", label: "Indian stocks", val: sumC(D.C, ["in"]), col: "#2F6FED" },
+      { k: "gold", label: "Gold", val: sumC(D.C, ["gold"]), col: "#C9A227" },
+      { k: "us", label: "US stocks", val: sumC(D.C, ["us"]), col: "#E0479E" },
+      { k: "mfeq", label: "Equity mutual funds", val: D.showMf ? sv(mf.filter((f) => !hy(f))) : 0, col: "#7B4FD6" },
+      { k: "mfhy", label: "Hybrid mutual funds", val: D.showMf ? sv(mf.filter(hy)) : 0, col: "#00A6D6" },
+      { k: "npse", label: "NPS equity", val: D.showRet ? +D.npsEq || 0 : 0, col: "#7B6BB0" },
+      { k: "fd", label: ["Debt: FD, PPF"].concat([[78, 83, 67], [75, 86, 80], [66, 111, 110, 100]].map((a) => String.fromCharCode.apply(null, a))).join(", "), val: sumC(D.C, ["fd"]), col: "#F2A900" },
+      { k: "pf", label: "PF", val: sumC(D.C, ["pf"]), col: "#0E7C66" },
+      { k: "npsd", label: "NPS debt", val: D.showRet ? +D.npsDebt || 0 : 0, col: "#8B6914" }
+    ].filter((x) => x.val > 0);
+  }
   function homeAlloc(D) {
     const mkt = D.mkt, cat = D.cat, accs = D.accs;
-    if (!mkt || mkt === "all") return marketSlices(D);
+    if (!mkt || mkt === "all") return dashAlloc(D);
     if (mkt === "in" && cat === "in" && accs.length === 1) return packSlices(SVx(accs).map((r) => ({ k: r.name, label: r.name, val: r.val })));
     if (mkt === "in" && cat === "in") return packSlices(accs.map((a) => {
       const v = SVx([a]);
@@ -1433,7 +1463,7 @@ h2.upnlh .secmm{font-weight:400}
       h += panel("k:" + k, tbl(["", k === "inv" ? "Invested" : k === "val" ? "Value" : k === "pnl" ? "P&L" : "Day's change", "%"], clsRows(k)));
     });
     const alloc = homeAlloc(D);
-    if (alloc.length) h += `<h2>Allocation</h2>` + pieSlices("home-alloc", alloc);
+    if (alloc.length) h += `<h2>Allocation</h2>` + pieSlices("home-alloc", alloc, !D.mkt || D.mkt === "all" ? { oneLine: true } : void 0);
     D.C.forEach((c) => {
       h += panel("c:" + c.k, `<div class="kv"><div>Invested</div><div>${rs(c.inv)}</div><div>Value</div><div>${rs(c.val)}</div><div>P&L</div><div>${plc(c.pnl, c.pp)}</div>${c.dayBase ? `<div>Day</div><div>${plc(c.day, c.day / c.dayBase * 100)}</div>` : ""}</div><div class="btns"><button class="btn s sm" data-a="goh" data-k="${c.k}">Holdings</button></div>`);
     });
