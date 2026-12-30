@@ -4384,6 +4384,14 @@ h2.upnlh .secmm{font-weight:400}
           }
           Object.assign(S.base.funds[o.code], JSON.parse(JSON.stringify(o.set)));
           lines.push({ t: `Update details for ${S.base.funds[o.code].short}` });
+        } else if (o.op === "pf" && +o.val > 0) {
+          if (!S.base.ret) {
+            lines.push({ t: "PF balance", skip: "no retirement data" });
+            continue;
+          }
+          S.base.ret.pf = +o.val;
+          if (o.asOf) S.base.asOf.ret = o.asOf;
+          lines.push({ t: `Set PF balance to \u20B9${(+o.val).toLocaleString("en-IN")}${o.asOf ? " (as of " + o.asOf + ")" : ""}` });
         } else if (o.op === "sipSchedule" && o.sched && Array.isArray(o.sched.sips)) {
           const arr = S.base.mfLots = S.base.mfLots || [];
           (o.lots || []).forEach((lot) => {
