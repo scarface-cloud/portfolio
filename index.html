@@ -1722,7 +1722,7 @@ h2.upnlh .secmm{font-weight:400}
     } catch (_) {
       p = null;
     }
-    if (p && p.src !== "history") p = null;
+    if (p && p.src !== "history" && !(p.first && E.daysBetween(p.first, M.today) < 365)) p = null;
     const xs = p && p.xirr != null && isFinite(p.xirr) ? `<span class="${tc(p.xirr)}">XIRR ${p.xirr > 0 ? "+" : p.xirr < 0 ? "\u2212" : ""}${Math.abs(p.xirr).toFixed(2)}%</span>` : '<span class="na">XIRR \u2014</span>';
     return `<div class="fxr" data-fund-perf="${f.code}"><span>Since ${p && p.first ? dISO(p.first) : "\u2014"}</span><span class="fxs">\xB7</span>${xs}</div>`;
   }
