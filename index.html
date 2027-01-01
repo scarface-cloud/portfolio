@@ -504,7 +504,7 @@ h2.upnlh .secmm{font-weight:400}
       h.day = h.ok && h.prev > 0 ? h.qty * (h.price - h.prev) : 0;
       h.dayBase = h.ok && h.prev > 0 ? h.qty * h.prev : 0;
     });
-    return { today, stocks, funds, us, inLots, mfLots, usLots, inH, mfH, usH, rpl, errors, pending, applied, inBook, fx: fxNow, fds: B.fds, ret: B.ret, tax: T, accts: B.accts };
+    return { today, stocks, funds, us, inLots, mfLots, usLots, inH, mfH, usH, rpl, errors, pending, applied, inBook, fx: fxNow, fds: B.fds, cash: B.cash, ret: B.ret, tax: T, accts: B.accts };
   }
   const AMFI = (() => {
     const A = G.AMFI_CAPS || {}, m = {};
@@ -1154,6 +1154,10 @@ h2.upnlh .secmm{font-weight:400}
     if (showMf) C.push({ k: "mf", label: "Mutual funds", inv: sum(mf, "cost"), val: sum(mf, "val"), day: sum(mf, "day"), dayBase: sum(mf, "dayBase"), col: "#7B4FD6" });
     if (showUs) C.push({ k: "us", label: "US stocks", inv: sum(us, "costInr"), val: sum(us, "val") * fx, day: sum(us, "day") * fx, dayBase: sum(us, "dayBase") * fx, col: "#E0479E" });
     if (showFd) C.push({ k: "fd", label: "FD / PPF", inv: sum(M.fds, "cost"), val: sum(M.fds, "val"), day: 0, dayBase: 0, col: "#F2A900" });
+    if (showFd && cashOn()) {
+      const csh = cashOf();
+      C.push({ k: "cash", label: "Cash", inv: csh.cost, val: csh.balance, day: 0, dayBase: 0, col: CASH_COL });
+    }
     if (showRet) {
       C.push({ k: "pf", label: "PF", inv: M.ret.pf, val: M.ret.pf, day: 0, dayBase: 0, col: "#0E7C66" });
       C.push({ k: "nps", label: "NPS", inv: M.ret.nps.cost, val: npsVal, day: 0, dayBase: 0, col: "#5B4B8A" });
@@ -1168,6 +1172,22 @@ h2.upnlh .secmm{font-weight:400}
     T.dp = T.dayBase ? T.day / T.dayBase * 100 : 0;
     const head = wide ? "Grand total" : mkt === "in" && !cat ? "Indian market" : mkt === "in" && cat === "in" ? "Stocks" : mkt === "in" && cat === "mf" ? "Funds" : mkt === "us" ? "US stocks" : mkt === "debt" ? "Debt" : mkt === "ret" ? "Retirement" : "";
     return { accs, showIn, showMf, showUs, showFd, showRet, sv, C, T, head, npsVal, npsEq, npsDebt, all: wide, mkt, cat };
+  }
+  const cashOf = () => {
+    const c = M && M.cash;
+    return c && typeof c === "object" ? { balance: +c.balance || 0, cost: +c.cost || 0, entries: Array.isArray(c.entries) ? c.entries : [], note: c.note || "" } : { balance: 0, cost: 0, entries: [], note: "" };
+  };
+  const cashOn = () => {
+    const c = cashOf();
+    return c.balance !== 0 || c.cost !== 0;
+  };
+  const CASH_COL = "#12827A";
+  function cashHtml() {
+    const c = cashOf();
+    if (!cashOn()) return "";
+    const pnl = c.balance - c.cost;
+    const bits = c.entries.filter((e) => e && e.type === "maturity").map((e) => `${esc(e.id || e.lbl || "")} matured ${fd(e.date)}: ${rs(e.amount, 1)}`);
+    return `<div class="sub" id="cashLine">Cash: ${rs(c.balance, 1)}${bits.length ? " \xB7 " + bits.join(" \xB7 ") : ""}${c.note ? " \xB7 " + esc(c.note) : ""}</div><div class="row" data-a="panel" data-k="hf:cash"><div class="a"><span class="n">Cash <span class="tag">Cash</span></span><span class="vr">${sh(c.balance)}${invTxt(c.cost, sh)}</span></div><div class="m"><span>From matured deposits</span><span>Original cost ${sh(c.cost)}</span></div><div class="m"><span>P&L</span><span>${plc(pnl, c.cost ? pnl / c.cost * 100 : 0)}</span></div></div>` + panel("hf:cash", `<div class="kv"><div>Cash</div><div>${rs(c.balance, 2)}</div><div>Original cost</div><div>${rs(c.cost, 2)}</div><div>P&L</div><div>${plc(pnl, c.cost ? pnl / c.cost * 100 : 0)}</div>${c.entries.map((e) => `<div>${esc(e.type === "maturity" ? (e.lbl || e.id || "") + " matured " + fd(e.date) : (e.note || "Change") + (e.date ? " " + fd(e.date) : ""))}</div><div>${e.type === "maturity" ? rs(e.amount, 2) : srs(+e.amount || 0, 2)}</div>`).join("")}</div>`);
   }
   const tile = (id, l, v, d, cls) => `<div class="tile${U.panel === id ? " sel" : ""}" data-a="panel" data-k="${id}"><div class="l">${esc(l)}</div><div class="v ${cls || ""}">${v}</div>${d ? `<div class="d ${cls || ""}">${d}</div>` : ""}</div>`;
   const tbl = (head, rows, tot) => `<table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}${tot ? `<tr class="tot">${tot.map((c) => `<td>${c}</td>`).join("")}</tr>` : ""}</tbody></table>`;
@@ -1416,6 +1436,7 @@ h2.upnlh .secmm{font-weight:400}
       { k: "mf", label: "Indian funds", val: sumC(D.C, ["mf"]), col: "#7B4FD6" },
       { k: "us", label: "US stocks", val: sumC(D.C, ["us"]), col: "#E0479E", kids: holdingKids("us", D.accs) },
       { k: "debt", label: "Debt", val: sumC(D.C, ["fd"]), col: "#F2A900" },
+      { k: "cash", label: "Cash", val: sumC(D.C, ["cash"]), col: CASH_COL },
       { k: "ret", label: "Retirement", val: sumC(D.C, ["pf", "nps"]), col: "#0E7C66" }
     ].filter((x) => x.val > 0);
   }
@@ -1425,6 +1446,7 @@ h2.upnlh .secmm{font-weight:400}
       { k: "mf", label: "Indian funds", inv: sumCinv(D.C, ["mf"]), val: sumC(D.C, ["mf"]) },
       { k: "us", label: "US stocks", inv: sumCinv(D.C, ["us"]), val: sumC(D.C, ["us"]) },
       { k: "debt", label: "Debt", inv: sumCinv(D.C, ["fd"]), val: sumC(D.C, ["fd"]) },
+      ...cashOn() && D.showFd ? [{ k: "cash", label: "Cash", inv: sumCinv(D.C, ["cash"]), val: sumC(D.C, ["cash"]) }] : [],
       { k: "ret", label: "Retirement", inv: sumCinv(D.C, ["pf", "nps"]), val: sumC(D.C, ["pf", "nps"]) }
     ];
   }
@@ -1439,6 +1461,7 @@ h2.upnlh .secmm{font-weight:400}
       { k: "mfhy", label: "Hybrid mutual funds", val: D.showMf ? sv(mf.filter(hy)) : 0, col: "#00A6D6" },
       { k: "npse", label: "NPS equity", val: D.showRet ? +D.npsEq || 0 : 0, col: "#7B6BB0" },
       { k: "fd", label: ["Debt: FD, PPF"].concat([[78, 83, 67], [75, 86, 80], [66, 111, 110, 100]].map((a) => String.fromCharCode.apply(null, a))).join(", "), val: sumC(D.C, ["fd"]), col: "#F2A900" },
+      { k: "cash", label: "Cash", val: sumC(D.C, ["cash"]), col: CASH_COL },
       { k: "pf", label: "PF", val: sumC(D.C, ["pf"]), col: "#0E7C66" },
       { k: "npsd", label: "NPS debt", val: D.showRet ? +D.npsDebt || 0 : 0, col: "#8B6914" }
     ].filter((x) => x.val > 0);
@@ -1454,7 +1477,7 @@ h2.upnlh .secmm{font-weight:400}
     if (mkt === "in" && cat === "mf") return packSlices(Object.values(M.mfH).map((f) => ({ k: String(f.code), label: f.short, val: f.val })));
     if (mkt === "in" && !cat) return [{ k: "in", label: "Stocks", val: sumC(D.C, ["in", "gold"]), col: "#2F6FED", kids: holdingKids("in", accs) }, { k: "mf", label: "Funds", val: sumC(D.C, ["mf"]), col: "#7B4FD6" }].filter((x) => x.val > 0);
     if (mkt === "us") return packSlices(Object.values(M.usH).filter((u) => u.ok).map((u) => ({ k: u.tk, label: u.short, val: u.val * M.fx })));
-    if (mkt === "debt") return packSlices(M.fds.map((x) => ({ k: x.lbl, label: x.lbl, val: x.val })));
+    if (mkt === "debt") return packSlices(M.fds.map((x) => ({ k: x.lbl, label: x.lbl, val: x.val })).concat(cashOn() ? [{ k: "cash", label: "Cash", val: cashOf().balance }] : []));
     if (mkt === "ret") {
       const n = M.ret.nps, nv = n.units.e * n.nav.e + n.units.c * n.nav.c + n.units.g * n.nav.g;
       return [{ k: "pf", label: "PF", val: M.ret.pf, col: "#0E7C66" }, { k: "nps", label: "NPS", val: nv, col: "#5B4B8A" }].filter((x) => x.val > 0);
@@ -1813,7 +1836,7 @@ h2.upnlh .secmm{font-weight:400}
       const uI = us.reduce((s, r) => s + r.cost, 0), uV = us.reduce((s, r) => s + r.val, 0), uD = us.reduce((s, r) => s + r.day, 0);
       h += `<h2>US stocks</h2><div class="grid">${tile("h:usinv", "Invested", usd(uI, 0), sh(us.reduce((s, r) => s + r.costInr, 0)))}${tile("h:usval", "Value", usd(uV, 0), sh(uV * M.fx))}${tile("h:uspnl", "P&L", (uV - uI >= 0 ? "+" : "") + usd(uV - uI, 0), pc(uI ? (uV - uI) / uI * 100 : 0), tc(uV - uI))}${tile("h:usday", "Day", (uD >= 0 ? "+" : "") + usd(uD, 0), ssh(uD * M.fx), tc(uD))}</div><div class="sub">USD/INR ${M.fx}</div>` + listUs(us);
       const fI = fds.reduce((s, x) => s + x.cost, 0), fV = fds.reduce((s, x) => s + x.val, 0), fM = fds.reduce((s, x) => s + x.matAmt, 0);
-      h += `<h2>FD / PPF</h2><div class="grid">${tile("h:fdinv", "Invested", sh(fI), fds.length + " deposits")}${tile("h:fdval", "Value", sh(fV), "as of " + fd(S.base.asOf.fd))}${tile("h:fdpnl", "Accrued", ssh(fV - fI), pc(fI ? (fV - fI) / fI * 100 : 0), "g")}${tile("h:fdmat", "At maturity", sh(fM), "")}</div>` + listFd();
+      h += `<h2>FD / PPF</h2><div class="grid">${tile("h:fdinv", "Invested", sh(fI), fds.length + " deposits")}${tile("h:fdval", "Value", sh(fV), "as of " + fd(S.base.asOf.fd))}${tile("h:fdpnl", "Accrued", ssh(fV - fI), pc(fI ? (fV - fI) / fI * 100 : 0), "g")}${tile("h:fdmat", "At maturity", sh(fM), "")}</div>` + cashHtml() + listFd();
       h += `<h2>Retirement</h2>` + listRet().h;
       return h;
     }
@@ -1872,7 +1895,7 @@ h2.upnlh .secmm{font-weight:400}
         by[k].inv += x.cost;
         by[k].val += x.val;
       });
-      h += `<div class="grid">${tile("h:inv", "Invested", sh(c), f.length + " deposits")}${tile("h:val", "Value", sh(v), "as of " + fd(S.base.asOf.fd))}${tile("h:pnl", "Accrued", ssh(v - c), pc(c ? (v - c) / c * 100 : 0), "g")}${tile("h:mat", "At maturity", sh(mt), "")}</div>` + holdCharts("fd", packSlices(f.map((x) => ({ k: x.lbl, label: x.lbl, val: x.val }))), Object.values(by), f.map((x) => ({ k: x.lbl, label: x.lbl, pp: x.cost ? (x.val - x.cost) / x.cost * 100 : 0, val: x.val }))) + holdSortSel("fd") + listFd();
+      h += `<div class="grid">${tile("h:inv", "Invested", sh(c), f.length + " deposits")}${tile("h:val", "Value", sh(v), "as of " + fd(S.base.asOf.fd))}${tile("h:pnl", "Accrued", ssh(v - c), pc(c ? (v - c) / c * 100 : 0), "g")}${tile("h:mat", "At maturity", sh(mt), "")}</div>` + holdCharts("fd", packSlices(f.map((x) => ({ k: x.lbl, label: x.lbl, val: x.val }))), Object.values(by), f.map((x) => ({ k: x.lbl, label: x.lbl, pp: x.cost ? (x.val - x.cost) / x.cost * 100 : 0, val: x.val }))) + holdSortSel("fd") + cashHtml() + listFd();
     } else {
       const ret = listRet(), n = M.ret.nps, nv = ret.nps.val;
       const alloc = [{ k: "pf", label: "PF", val: M.ret.pf, col: "#0E7C66" }, { k: "nps", label: "NPS", val: nv, col: "#5B4B8A" }].filter((x) => x.val > 0);
@@ -3911,7 +3934,7 @@ h2.upnlh .secmm{font-weight:400}
       } else if (k === "us") {
         U.mkt = "us";
         U.cat = "";
-      } else if (k === "fd") {
+      } else if (k === "fd" || k === "cash") {
         U.mkt = "debt";
         U.cat = "";
       } else {
@@ -4485,6 +4508,69 @@ h2.upnlh .secmm{font-weight:400}
           }
           Object.assign(S.base.funds[o.code], JSON.parse(JSON.stringify(o.set)));
           lines.push({ t: `Update details for ${S.base.funds[o.code].short}` });
+        } else if (o.op === "mature" && (o.id || o.lbl || o.code)) {
+          const keys = [o.id, o.lbl, o.code].filter((x) => x != null && x !== "").map(String);
+          const fds = S.base.fds = S.base.fds || [];
+          const hit = fds.filter((x) => keys.some((k2) => String(x.lbl) === k2 || String(x.code || "") === k2 || String(x.id || "") === k2));
+          const csh = S.base.cash && typeof S.base.cash === "object" ? S.base.cash : null;
+          const done = csh && Array.isArray(csh.entries) && csh.entries.some((e) => e && e.type === "maturity" && keys.some((k2) => String(e.id || "") === k2 || String(e.lbl || "") === k2));
+          const nm = hit.length ? hit[0].lbl : o.lbl || o.id || o.code;
+          const t = "Deposit " + nm + " matured" + (o.date ? " " + dmy(o.date) : "");
+          if (done) {
+            lines.push({ t, skip: "already moved to cash" });
+            continue;
+          }
+          if (hit.length !== 1) {
+            lines.push({ t, skip: hit.length ? "more than one deposit matches" : "deposit not found" });
+            continue;
+          }
+          const dep = hit[0];
+          const amt = +(o.proceeds != null ? o.proceeds : o.amount != null ? o.amount : dep.matAmt);
+          const cst = +(o.cost != null ? o.cost : dep.cost);
+          if (!(amt >= 0) || !(cst >= 0)) {
+            lines.push({ t, skip: "bad amount" });
+            continue;
+          }
+          S.base.fds = fds.filter((x) => x !== dep);
+          const C0 = S.base.cash = csh || { balance: 0, cost: 0, entries: [] };
+          C0.entries = Array.isArray(C0.entries) ? C0.entries : [];
+          C0.balance = (+C0.balance || 0) + amt;
+          C0.cost = (+C0.cost || 0) + cst;
+          C0.entries.push({ type: "maturity", id: String(o.id || o.code || dep.lbl), lbl: dep.lbl, date: o.date || dep.mat || "", amount: amt, cost: cst });
+          if (o.asOf) {
+            S.base.asOf = S.base.asOf || {};
+            S.base.asOf.fd = o.asOf;
+          }
+          lines.push({ t: `${t}: removed from deposits, ${rs(amt, 2)} added to cash (original cost ${rs(cst, 2)}). Cash is now ${rs(C0.balance, 2)}` });
+        } else if (o.op === "cash" && (o.val != null || o.add != null || o.cost != null || o.costAdd != null)) {
+          const C0 = S.base.cash = S.base.cash && typeof S.base.cash === "object" ? S.base.cash : { balance: 0, cost: 0, entries: [] };
+          C0.entries = Array.isArray(C0.entries) ? C0.entries : [];
+          const b0 = +C0.balance || 0;
+          if (o.val != null) C0.balance = +o.val;
+          if (o.add != null) C0.balance = (+C0.balance || 0) + +o.add;
+          if (o.cost != null) C0.cost = +o.cost;
+          if (o.costAdd != null) C0.cost = (+C0.cost || 0) + +o.costAdd;
+          if (o.note) C0.note = String(o.note);
+          C0.entries.push({ type: "change", date: o.date || "", amount: (+C0.balance || 0) - b0, note: o.note || "" });
+          lines.push({ t: `Cash ${rs(b0, 2)} \u2192 ${rs(+C0.balance || 0, 2)} (original cost ${rs(+C0.cost || 0, 2)})${o.note ? ": " + o.note : ""}` });
+        } else if (o.op === "nps" && o.units && typeof o.units === "object") {
+          if (!S.base.ret || !S.base.ret.nps) {
+            lines.push({ t: "NPS holding", skip: "no retirement data" });
+            continue;
+          }
+          const un = o.units, ks = ["e", "c", "g"];
+          if (!ks.every((k2) => un[k2] != null && isFinite(+un[k2]) && +un[k2] >= 0) || !(+o.cost >= 0)) {
+            lines.push({ t: "NPS holding", skip: "units e, c, g and cost are required" });
+            continue;
+          }
+          const n0 = S.base.ret.nps, u0 = n0.units || {}, c0 = +n0.cost || 0;
+          n0.units = { ...n0.units || {} };
+          ks.forEach((k2) => {
+            n0.units[k2] = +un[k2];
+          });
+          n0.cost = +o.cost;
+          if (o.asOf) n0.asOf = String(o.asOf);
+          lines.push({ t: `Set NPS units E ${+u0.e || 0} \u2192 ${+un.e}, C ${+u0.c || 0} \u2192 ${+un.c}, G ${+u0.g || 0} \u2192 ${+un.g}; invested ${rs(c0, 2)} \u2192 ${rs(+o.cost, 2)}${o.asOf ? " (as of " + o.asOf + ")" : ""}` });
         } else if (o.op === "pf" && +o.val > 0) {
           if (!S.base.ret) {
             lines.push({ t: "PF balance", skip: "no retirement data" });
