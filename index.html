@@ -648,6 +648,14 @@ h2.upnlh .secmm{font-weight:400}
         if (nav > 0 && /^\d{4}-\d\d-\d\d$/.test(d)) (out[p[0].trim()] = out[p[0].trim()] || {})[d] = nav;
       }
     });
+    if (!Object.keys(out).length) {
+      const re = /(?:^|\s)(\d{5,6});[^;\n]*;[^;\n]*;[^;\n]*;[^;\n]*;[^;\n]*;\s*(\d+(?:\.\d+)?);\s*(\d{2}-[A-Za-z]{3}-\d{4})/g;
+      let m;
+      while (m = re.exec(txt)) {
+        const nav = parseFloat(m[2]), d = dmyToIso(m[3]);
+        if (nav > 0 && /^\d{4}-\d\d-\d\d$/.test(d)) (out[m[1]] = out[m[1]] || {})[d] = nav;
+      }
+    }
     return out;
   }
   function parseYahoo(j) {
@@ -1964,6 +1972,60 @@ h2.upnlh .secmm{font-weight:400}
     if (nd && +f.nav > 0 && !m[nd]) m[nd] = +f.nav;
     return Object.keys(m).sort().map((d) => [m[d], d]);
   }
+  let AML = { at: 0, p: null, map: null };
+  function amfiLatestMap(force) {
+    if (!force && AML.map && Date.now() - AML.at < 10 * 6e4) return Promise.resolve(AML.map);
+    if (AML.p) return AML.p;
+    AML.p = fetchT("https://r.jina.ai/https://portal.amfiindia.com/spages/NAVAll.txt", 3e4).then((t) => {
+      const m = E.parseAmfi(t);
+      if (Object.keys(m).length > 1e3) {
+        AML.map = m;
+        AML.at = Date.now();
+        return m;
+      }
+      return null;
+    }).catch(() => null).finally(() => {
+      AML.p = null;
+    });
+    return AML.p;
+  }
+  async function mfLatestNav(code, force) {
+    const m = await amfiLatestMap(force);
+    if (m && m[code]) {
+      const d = E.dmyToIso(m[code][1]);
+      if (+m[code][0] > 0 && /^\d{4}-\d\d-\d\d$/.test(d)) return [+m[code][0], d, "amfi"];
+    }
+    try {
+      const l = await kuveraNav(code);
+      if (l && l.length) return [l[l.length - 1][0], l[l.length - 1][1], "kuvera", l];
+    } catch (_) {
+    }
+    return null;
+  }
+  const AMH = {};
+  const dmyOf = (iso) => {
+    const p = iso.split("-");
+    return `${p[2]}-${MON[+p[1] - 1]}-${p[0]}`;
+  };
+  const shiftIso = (iso, days) => new Date(Date.parse(iso + "T00:00:00Z") + days * 864e5).toISOString().slice(0, 10);
+  function amfiHistMap(from, to) {
+    const k = from + "|" + to, c = AMH[k] = AMH[k] || {};
+    if (c.map && Date.now() - c.at < 30 * 6e4) return Promise.resolve(c.map);
+    if (c.p) return c.p;
+    const u = `https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx?tp=1&frmdt=${dmyOf(from)}&todt=${dmyOf(to)}`;
+    c.p = fetchT("https://r.jina.ai/" + u, 45e3).then((t) => {
+      const m = E.parseAmfiHist(t);
+      if (Object.keys(m).length > 100) {
+        c.map = m;
+        c.at = Date.now();
+        return m;
+      }
+      return null;
+    }).catch(() => null).finally(() => {
+      c.p = null;
+    });
+    return c.p;
+  }
   async function mfHist(code, force) {
     const c = NAVH[code] = NAVH[code] || {};
     if (!force && c.list && Date.now() - c.at < 10 * 6e4) return c.list;
@@ -1987,6 +2049,47 @@ h2.upnlh .secmm{font-weight:400}
       }
     })();
     return c.p;
+  }
+  async function mfNavList(code, date, force) {
+    const m = {};
+    mfHistCached(code).forEach(([v, d]) => {
+      m[d] = v;
+    });
+    const latest = await mfLatestNav(code, force);
+    const latestD = latest ? latest[1] : "";
+    let src = latest ? latest[2] : "";
+    if (latest) {
+      if (latest[3]) latest[3].forEach(([v, d]) => {
+        m[d] = v;
+      });
+      m[latestD] = latest[0];
+    }
+    const newest = () => Object.keys(m).sort().pop() || "";
+    if (latest && date < latestD && !(date in m && Object.keys(m).some((d) => d > date))) {
+      const from = shiftIso(date, -10), to = latestD;
+      const h = await amfiHistMap(from, to);
+      if (h && h[code]) {
+        Object.entries(h[code]).forEach(([d, v]) => {
+          m[d] = v;
+        });
+        src = "amfi";
+      }
+    }
+    if (!latest || date < latestD && !Object.keys(m).some((d) => d <= date && d >= shiftIso(date, -10))) {
+      try {
+        const l = await mfHist(code, force);
+        const ml = l.length ? l[l.length - 1][1] : "";
+        if (l.length && (!latestD || ml >= latestD)) {
+          l.forEach(([v, d]) => {
+            m[d] = v;
+          });
+          if (!src) src = "mfapi";
+        }
+      } catch (_) {
+      }
+    }
+    const list = Object.keys(m).sort().map((d) => [m[d], d]);
+    return { list, latest: latest ? [latest[0], latestD] : null, src };
   }
   function pickNav(list, date) {
     if (!list || !list.length || !date) return { st: "none" };
@@ -2088,16 +2191,14 @@ h2.upnlh .secmm{font-weight:400}
     NVS.res = null;
     const cached = mfHistCached(code);
     mfSetNote("Fetching NAV\u2026");
-    let list = null, src = "live";
-    try {
-      list = await mfHist(code, force);
-    } catch (_) {
-      list = null;
-    }
+    let src = "live";
+    const got = await mfNavList(code, date, force);
     if (seq !== NVS.seq) return;
     const f2 = mfTradeForm();
     if (!f2) return;
-    if (!list) {
+    let list = got.list;
+    src = got.src || "live";
+    if (!list.length) {
       list = cached;
       src = "cache";
     }
